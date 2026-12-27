@@ -2,7 +2,7 @@
 import { shipitIntro } from "../../personality";
 import { url } from "../../utils/url-utils";
 ---
-{shipitIntro.enabled && <script is:inline define:vars={{src:url("/shipit-intro.js"), icon:url("/shipit.png"), chance:shipitIntro.chance, delay:shipitIntro.delay}}>
+{shipitIntro.enabled && <script is:inline define:vars={{src:url("/shipit-intro.js"), home:Astro.url.pathname===url("/"), delay:shipitIntro.delay}}>
     // 只在浏览器首次解析文档时启动。站内换页沿用 Swup。
     if (document.readyState === "loading") {
         const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -15,12 +15,7 @@ import { url } from "../../utils/url-utils";
             const { signal } = controller;
             document.addEventListener("swup:visit:start", cancel, {signal});
             window.addEventListener("pagehide", cancel, {signal});
-            // 网络很慢时，不让随机彩蛋在读者开始操作后才突然弹出。
-            if (options.random) {
-                for (const event of ["pointerdown","keydown","wheel","scroll"]) {
-                    window.addEventListener(event, cancel, {signal, passive:true});
-                }
-            }
+            options.ready?.addEventListener("abort",cancel,{signal});
             try {
                 const intro = await import(src);
                 if (!signal.aborted) await intro.playIntro({...options,signal});
@@ -48,74 +43,48 @@ import { url } from "../../utils/url-utils";
         });
 
         function waitForCover() {
-            const cover = document.querySelector(".home .welcome");
-            if (!cover) return;
             const life = new AbortController();
             const {signal} = life;
-            let hint;
-            function clear() {
-                life.abort();
-                observer.disconnect();
-                clearTimeout(timer);
-                hint?.remove();
-            }
-            function current() {
-                const sky = cover.dataset.sky || (document.documentElement.classList.contains("dark") ? "night" : "day");
-                return cover.querySelector("img." + sky);
-            }
+            const clear = () => life.abort();
             function check() {
-                if (current()?.complete !== false || reduced.matches || !cover.isConnected) clear();
+                const cover = document.querySelector(".home .welcome");
+                const sky = cover?.dataset.sky || (document.documentElement.classList.contains("dark") ? "night" : "day");
+                const image = cover?.querySelector("img." + sky) || cover?.querySelector("img");
+                if (image ? image.complete : document.readyState !== "loading") clear();
             }
-            const timer = setTimeout(() => {
-                check();
-                if (signal.aborted) return;
-                hint = document.createElement("div");
-                hint.className = "shipit-wait";
-                hint.setAttribute("aria-hidden","true");
-                const bar = document.createElement("div");
-                bar.style.setProperty("--mouse",'url("' + icon + '")');
-                hint.append(bar);
-                cover.append(hint);
-            }, delay);
             const observer = new MutationObserver(check);
-            observer.observe(cover,{attributes:true,attributeFilter:["data-sky"]});
             observer.observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
-            cover.addEventListener("load", check, {capture:true,signal});
-            cover.addEventListener("error", check, {capture:true,signal});
-            cover.addEventListener("click", clear, {signal});
+            document.addEventListener("load",check,{capture:true,signal});
+            document.addEventListener("error",check,{capture:true,signal});
+            document.addEventListener("DOMContentLoaded",check,{signal});
+            window.addEventListener("load",clear,{signal});
             reduced.addEventListener("change",clear,{signal});
             window.addEventListener("pagehide",clear,{signal});
             document.addEventListener("swup:visit:start",clear,{signal});
-            check();
+            for (const event of ["pointerdown","keydown","wheel","scroll"]) {
+                window.addEventListener(event,clear,{signal,passive:true});
+            }
+            const timer = setTimeout(() => {
+                const cover = document.querySelector(".home .welcome");
+                if (cover) observer.observe(cover,{attributes:true,attributeFilter:["data-sky"]});
+                check();
+                if (!signal.aborted) show({ready:signal});
+            }, delay);
+            signal.addEventListener("abort", () => {
+                observer.disconnect();
+                clearTimeout(timer);
+            },{once:true});
         }
-        if (document.querySelector(".home")) {
+        if (home) {
             if (new URLSearchParams(location.search).get("intro")==="shipit") {
                 show({replay:true});
-            } else if (!reduced.matches && !location.hash) {
-                if (Math.random() < chance) show({random:true});
-                else waitForCover();
+            } else if (!reduced.matches && !location.hash && performance.getEntriesByType("navigation")[0]?.type !== "back_forward") {
+                waitForCover();
             }
         }
     }
 </script>}
-<style is:global>
-    .shipit-wait {
-        position:absolute;inset:0;z-index:2;pointer-events:none;
-        display:grid;place-items:center;background:#101625;
-    }
-    .shipit-wait>div {
-        width:min(55%,17rem);height:5px;position:relative;margin-top:2.5rem;
-        border-radius:4px;background:#37425b;
-    }
-    .shipit-wait>div::before,.shipit-wait>div::after {
-        content:"";position:absolute;left:0;bottom:0;
-        animation:shipit-load 5s cubic-bezier(.16,.7,.28,1) both;
-    }
-    .shipit-wait>div::before {height:100%;border-radius:inherit;background:#ffda35}
-    .shipit-wait>div::after {
-        height:3rem;bottom:100%;background:var(--mouse) no-repeat right bottom / 3rem;
-        animation:shipit-load 5s cubic-bezier(.16,.7,.28,1) both, shipit-bob .8s ease-in-out infinite alternate;
-    }
-    @keyframes shipit-load {from{width:24%}to{width:94%}}
-    @keyframes shipit-bob {to{transform:translateY(-4px)}}
-</style>
+{Astro.url.pathname===url("/") && <>
+    <link rel="modulepreload" href={url("/shipit-intro.js")} media="(prefers-reduced-motion: no-preference)" />
+    <link rel="preload" as="image" href={url("/shipit.png")} media="(prefers-reduced-motion: no-preference)" />
+</>}

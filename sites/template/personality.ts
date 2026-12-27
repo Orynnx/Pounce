@@ -13,4 +13,4 @@ export const categoryIcons: Record<string,string> = {
 export const showFooterQuotes = true;
 export const siteBirthday: string = "2024-04-06T13:28:00+08:00";
 export const portrait3d = { model: "", poster: "" };
-export const shipitIntro = { enabled: false, chance: 0, delay: 300 };
+export const shipitIntro = { enabled: false, delay: 300 };
