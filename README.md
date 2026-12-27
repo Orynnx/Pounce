@@ -2,14 +2,50 @@
 
 A playful Astro blog theme with a day/night cover, a flexible article grid and a customizable reader.
 
-Pounce 是一款基于 [Astro](https://astro.build/) 的个人博客主题，由 [Fuwari](https://github.com/saicaca/fuwari) 衍生而来。把鼠标移到首页的海面上，看看入夜之后的港口。
+一个基于 [Astro](https://astro.build/) 的个人博客主题，衍生自 [Fuwari](https://github.com/saicaca/fuwari)。用 Markdown 写文章，给首页留一扇会变天的窗。
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/night.png">
-  <img src="docs/day.png" alt="Pounce 示例站靠窗那桌，窗台上戴耳机的黑猫望向港口">
-</picture>
+[本地运行](#本地运行) · [换成自己的内容](#换成自己的内容) · [构建与预览](#构建与预览) · [示例站源码](sites/template/)
 
-**[在线演示 ↗](https://pounce-3bg.pages.dev/)** · [日间首页](docs/day.png) · [夜间首页](docs/night.png) · [关于页](docs/about.png)
+![Pounce 首页，窗台上的黑猫阿卷望着白天的港口，鼠标下的圆形透镜透出夜景](docs/lens.png)
+
+## 从窗台开始
+
+示例站叫「靠窗那桌」。把鼠标从海面移到窗边，圆圈里会亮起码头的灯。两幅画分别放在 [day.webp](sites/template/assets/images/day.webp) 和 [night.webp](sites/template/assets/images/night.webp)，换成同一处风景的晴天和雨天也行。
+
+| 白天 | 入夜 |
+| :--- | :--- |
+| [![浅色首页与日间港口插画](docs/day.png)](docs/day.png) | [![深色首页与夜间港口插画](docs/night.png)](docs/night.png) |
+
+文章有照片就用原图。没有照片时，首页会根据版面补上几何封面，也会留一些纯文字卡片。想给每篇缺图的文章都补一张，在 [config.ts](sites/template/config.ts) 里把 `homeAutoCover` 从 `balanced` 改为 `all`，不想生成封面就选 `off`。
+
+## 读一篇，动手算一算
+
+[《十二分钟的船，怎么只剩三秒》](sites/template/content/posts/ferry.md) 里有一段渡船视频。按每十秒拍一张算，十二分钟只能拍到 72 张，按每秒 24 帧播放，恰好三秒。把文章里的滑块拖到两秒一次，看看这趟船能多开多久。
+
+| 文章里的拍摄计算器 | 阅读设置 |
+| :--- | :--- |
+| [![拍摄间隔和时长滑块，旁边是同步更新的章节目录](docs/reader.png)](docs/reader.png) | [![深色阅读页，展开字号、正文宽度和行距面板](docs/settings.png)](docs/settings.png) |
+
+这篇文章还放了表格、公式和 Mermaid 流程图。想在自己的文章里嵌入小工具，可以对照 [Markdown 原文](sites/template/content/posts/ferry.md) 和 [计算器源码](sites/template/public/pier/calc.html)。读长文时，点目录旁的 **Aa** 调整排版，或进入沉浸模式收起周围的导航。
+
+## 找回读过的文章
+
+记得封面上有一副耳机？翻年鉴。只记得大概是去年冬天写的？切到索引，同一屏能看到更多标题。两种视图共用一份文章，不需要另写归档页。
+
+| 年鉴 · 看封面和摘要 | 索引 · 按日期找标题 |
+| :--- | :--- |
+| [![年鉴按年份排列，显示文章封面与摘要](docs/annual.png)](docs/annual.png) | [![紧凑的归档索引，按年份列出日期和标题](docs/index.png)](docs/index.png) |
+
+## 让人认识站主
+
+![关于页，阿泊的介绍、签名、宁波当地时间和两个项目](docs/about.png)
+
+[关于页](sites/template/content/spec/about.md) 只有一个 Markdown 文件。开头填城市、时区和项目，正文里用 `::location` 和 `::projects` 决定卡片插在哪一段。示例里阿泊住在宁波，头像是戴耳机的黑猫阿卷，两位都是虚构角色。
+
+| 给博客换个颜色 | 给阿卷安排个夜班 |
+| :--- | :--- |
+| [![顶栏展开主题色面板，包含八组预设和色相滑块](docs/palette.png)](docs/palette.png) | [![夜班签到页，阿卷睡着了](docs/cat.png)](docs/cat.png) |
+| 在顶栏选一组配色，或拖动色相滑块。默认色和背景灯板在 [config.ts](sites/template/config.ts) 里设置。 | 打开 `/night-shift/`，点一下睡着的猫。这个[独立页面](sites/template/pages/night-shift.astro)也示范了怎么给博客加一个小彩蛋。 |
 
 ## 本地运行
 
@@ -22,15 +58,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-打开终端显示的本地地址。默认示例站「靠窗那桌」包含 14 篇虚构文章。到 `/posts/ferry/` 可以试用拍摄计算器，查看视频、公式和 Mermaid 流程图。到 `/night-shift/` 可以叫醒值班的猫。
-
-| 功能 | 到哪里找 |
-| --- | --- |
-| 首页 | 昼夜透镜、分类导航、自动封面、精选轮播、随机阅读 |
-| 阅读页 | 目录、进度、字号、宽度、行距、沉浸阅读 |
-| 归档 | 年鉴与索引，分类和主题另有独立文章列表 |
-| 关于页 | 个人介绍、时区、项目和可选的 3D 头像 |
-| 外观 | 主题配色、矩形灯板、ASCII 背景与动效开关 |
+打开终端显示的本地地址。默认载入示例站「靠窗那桌」和 14 篇示例文章。试试 `/posts/ferry/`、`/archive/` 和 `/about/`。
 
 ## 换成自己的内容
 
