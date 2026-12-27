@@ -9,7 +9,7 @@ Pounce 是一款基于 [Astro](https://astro.build/) 的个人博客主题，由
   <img src="docs/day.png" alt="Pounce 示例站靠窗那桌，窗台上戴耳机的黑猫望向港口">
 </picture>
 
-[日间首页](docs/day.png) · [夜间首页](docs/night.png) · [关于页](docs/about.png)
+**[在线演示 ↗](https://pounce-3bg.pages.dev/)** · [日间首页](docs/day.png) · [夜间首页](docs/night.png) · [关于页](docs/about.png)
 
 ## 本地运行
 
@@ -44,7 +44,7 @@ pnpm dev
 
 | 站点内的路径 | 用途 |
 | --- | --- |
-| `site.json` | 站点地址。上线前将 example.com 换成自己的域名 |
+| `site.json` | 站点地址。上线前将演示站地址换成自己的域名 |
 | `config.ts` | 站名、导航、作者、社交链接、封面、背景、文章许可 |
 | `personality.ts`、`footer-quotes.json` | 碎碎念、站点年龄、头像和语录 |
 | `content/posts/` | Markdown 文章与相对路径配图。示例带有 `sample: true` 标记 |
