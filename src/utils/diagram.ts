@@ -8,7 +8,8 @@ function load() {
         const script = document.createElement("script");
         script.src = import.meta.env.BASE_URL.replace(/\/$/, "") + "/vendor/mermaid.min.js";
         script.onload = () => {
-            const api = (window as Window & {mermaid: Mermaid}).mermaid;
+            const api = (window as Window & {mermaid?: Mermaid}).mermaid;
+            if (!api) return reject(new Error("Mermaid did not initialize"));
             api.initialize({startOnLoad:false, securityLevel:"strict", theme:"base", htmlLabels:false,
                 themeVariables:{fontFamily:"Google Sans, MiSans VF, sans-serif",primaryColor:"#deeffa",primaryTextColor:"#17354c",primaryBorderColor:"#75adcf",lineColor:"#537d97",secondaryColor:"#ffedc7",tertiaryColor:"#cceee3"},
                 flowchart:{htmlLabels:false,curve:"basis",nodeSpacing:36,rankSpacing:48}});

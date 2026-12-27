@@ -1,0 +1,292 @@
+---
+import {Icon} from "astro-icon/components";
+import {getSortedPosts} from "../utils/content-utils";
+import {getPostUrlBySlug,url} from "../utils/url-utils";
+import {profileConfig} from "../config";
+import "../styles/pocket.css";
+const entries=await getSortedPosts();
+const tabs=[["/","首页","home-rounded"],["/articles/","文章","auto-stories-rounded"],["/archive/","归档","inventory-2-rounded"],["/about/","关于","person-rounded"]];
+---
+<div class="pocket" data-pagefind-ignore>
+<header class="p-top">
+<a href={url("/")}>{profileConfig.avatar && <img src={url(profileConfig.avatar)} alt=""/>}{profileConfig.name}</a>
+<button aria-label="搜索" data-sheet="search"><Icon name="material-symbols:search-rounded"/></button>
+<button aria-label="切换主题" data-theme-switch><Icon name="material-symbols:dark-mode-rounded"/><Icon name="material-symbols:wb-sunny-rounded"/></button>
+</header>
+<nav class="p-nav">
+{tabs.map(([path,label,icon])=><a href={url(path)}><Icon name={"material-symbols:"+icon}/>{label}</a>)}
+</nav>
+<nav class="p-read">
+<a href={url("/")} data-return aria-label="返回"><Icon name="material-symbols:arrow-back-rounded"/>返回</a>
+<button data-sheet="toc"><Icon name="material-symbols:format-list-bulleted-rounded"/>目录</button>
+<button data-sheet="size">Aa 字号</button>
+<button data-immerse><Icon name="material-symbols:fullscreen-rounded"/>沉浸</button>
+</nav>
+<dialog id="p-drawer" aria-labelledby="sheet-title">
+<form class="sheet-handle"><strong id="sheet-title"></strong><output class="sheet-progress"></output><button type="button" aria-label="关闭"><Icon name="material-symbols:close-rounded"/></button></form>
+<div data-pane="search"><input type="search" placeholder="搜索文章标题或分类"/>{entries.map(p=><a href={getPostUrlBySlug(p.slug)}>{p.data.title}<small>{p.data.category}</small></a>)}<p hidden>没有找到相关文章</p></div>
+<div data-pane="toc"></div>
+<div data-pane="size"><button data-size="-1">A−</button><output></output><button data-size="1">A+</button></div>
+</dialog>
+</div>
+<script>
+import { showSheet, hideSheet, makeContents } from "../utils/pocket-motion";
+import "../utils/period";
+import "../utils/signature-disc";
+import { setTheme } from "../utils/setting-utils";
+// Mobile reading is a separate history entry, including after a Swup visit.
+const small = matchMedia("(max-width:767px)");
+window.addEventListener(
+  "click",
+  (e) => {
+    if (
+      !small.matches ||
+      e.defaultPrevented ||
+      e.button ||
+      e.ctrlKey ||
+      e.metaKey
+    )
+      return;
+    const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
+    if (
+      !a ||
+      a.origin !== location.origin ||
+      a.target ||
+      a.pathname === location.pathname
+    )
+      return;
+    if (
+      a.hasAttribute("data-return") &&
+      document.referrer &&
+      new URL(document.referrer).origin === location.origin &&
+      history.length > 1
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+      history.back();
+      return;
+    }
+    if (a.pathname.includes("/posts/") || a.hasAttribute("data-return")) {
+      a.setAttribute("data-no-swup", "");
+      setTimeout(() => a.removeAttribute("data-no-swup"), 0);
+      history.replaceState({ ...history.state, pocketY: scrollY }, "");
+    }
+  },
+  true,
+);
+window.addEventListener("pageshow", () => {
+  if (small.matches && history.state?.pocketY != null)
+    requestAnimationFrame(() =>
+      scrollTo({ top: history.state.pocketY, behavior: "instant" }),
+    );
+});
+let lastY = 0;
+window.addEventListener(
+  "scroll",
+  () => {
+    if (innerWidth >= 768 || Math.abs(scrollY - lastY) < 12) return;
+    document.body.classList.toggle(
+      "p-down",
+      scrollY > lastY &&
+        scrollY > 140 &&
+        scrollY + innerHeight < document.documentElement.scrollHeight - 30,
+    );
+    lastY = scrollY;
+  },
+  { passive: true },
+);
+document.addEventListener("click", (e) => {
+  const t = e.target as Element;
+  if (
+    small.matches &&
+    t.closest(".markdown-content") &&
+    !t.closest("a,button,summary,pre,video,input,select,label") &&
+    !getSelection()?.toString()
+  )
+    document.body.classList.toggle("p-down");
+});
+const update = () => {
+  document.body.classList.remove("p-down");
+  const root = document.querySelector(".pocket");
+  if (!root) return;
+  root
+    .querySelectorAll<HTMLAnchorElement>(".p-nav a")
+    .forEach((a, i) =>
+      a.classList.toggle(
+        "here",
+        i === 0
+          ? location.pathname === a.pathname
+          : location.pathname.startsWith(a.pathname),
+      ),
+    );
+  const nav = root.querySelector<HTMLElement>(".p-nav")!;
+  const index = Array.from(nav.children).findIndex((a) =>
+    a.classList.contains("here"),
+  );
+  nav.style.setProperty("--tab", String(index));
+  nav.classList.toggle("with-tab", index >= 0);
+  root.querySelector("dialog")?.close();
+  const toc = root.querySelector<HTMLButtonElement>("[data-sheet=toc]")!;
+  toc.hidden = !document.querySelector(".markdown-content :is(h2,h3)");
+};
+update();
+document.addEventListener("swup:page:view", update);
+document.addEventListener("click", (e) => {
+  const el = (e.target as Element).closest<HTMLElement>(
+    ".pocket :is(button,a,dialog)",
+  );
+  if (!el) return;
+  const d = document.querySelector<HTMLDialogElement>("#p-drawer")!;
+  if (
+    el.closest("form.sheet-handle") ||
+    (el === d && e.clientY < d.getBoundingClientRect().top) ||
+    el.closest("[data-pane] a")
+  )
+    hideSheet();
+  if (el === d) return;
+  if (el.hasAttribute("data-theme-switch"))
+    setTheme(
+      document.documentElement.classList.contains("dark") ? "light" : "dark",
+    );
+  const mode = el.dataset.sheet;
+  const slider = document.querySelector<HTMLInputElement>("#reader-size");
+  if (mode) {
+    d.querySelector("strong")!.textContent = (
+      { toc: "文章目录", size: "正文字号", search: "搜索" } as Record<
+        string,
+        string
+      >
+    )[mode];
+    d.querySelectorAll<HTMLElement>("[data-pane]").forEach(
+      (n) => (n.hidden = n.dataset.pane !== mode),
+    );
+    d.dataset.mode = mode;
+    if (mode === "toc") makeContents(d);
+    if (mode === "size" && slider)
+      slider.value = String(
+        parseFloat(
+          getComputedStyle(document.querySelector(".markdown-content")!)
+            .fontSize,
+        ),
+      );
+    showSheet();
+    if (mode === "search") d.querySelector("input")!.focus();
+  }
+  if (el.dataset.size && slider) {
+    slider.value = String(+slider.value + Number(el.dataset.size));
+    slider.dispatchEvent(new Event("input"));
+  }
+  if (slider)
+    d.querySelector("[data-pane=size] output")!.textContent =
+      slider.value + " px";
+});
+document.addEventListener("input", (e) => {
+  const input = e.target as HTMLInputElement;
+  if (!input.matches("#p-drawer input")) return;
+  const pane = input.parentElement!;
+  let count = 0;
+  pane.querySelectorAll("a").forEach((a) => {
+    a.hidden = !a.textContent
+      ?.toLowerCase()
+      .includes(input.value.trim().toLowerCase());
+    if (!a.hidden) count++;
+  });
+  pane.querySelector("p")!.hidden = !!count;
+});
+
+class PocketFeed extends HTMLElement {
+  observer = new ResizeObserver(() => this.arrange());
+  connectedCallback() {
+    this.observer.observe(this);
+    this.querySelectorAll("a").forEach((a) => this.observer.observe(a));
+    this.querySelectorAll("button").forEach(
+      (b, i) =>
+        (b.onclick = (event) => {
+          const animate =
+            event.isTrusted &&
+            !matchMedia("(prefers-reduced-motion:reduce)").matches;
+          const old = new Map<HTMLAnchorElement, DOMRect>();
+          if (animate)
+            this.querySelectorAll<HTMLAnchorElement>("a:not([hidden])").forEach(
+              (a) => old.set(a, a.getBoundingClientRect()),
+            );
+          this.querySelectorAll("button").forEach((n) =>
+            n.setAttribute("aria-pressed", String(b === n)),
+          );
+          this.querySelectorAll("a").forEach(
+            (a) => (a.hidden = i !== 0 && a.dataset.type !== b.textContent),
+          );
+          history.replaceState(
+            { ...history.state, pocketFilter: b.textContent },
+            "",
+          );
+          this.arrange();
+          if (this.getBoundingClientRect().top < 0)
+            this.scrollIntoView({ block: "start", behavior: "instant" });
+          if (!animate) return;
+          const items = Array.from(
+            this.querySelectorAll<HTMLAnchorElement>("a:not([hidden])"),
+          );
+          for (const item of items)
+            item
+              .getAnimations()
+              .find((a) => a.id === "reflow")
+              ?.cancel();
+          const poses = items.map((a) => a.getBoundingClientRect());
+          items.forEach((a, n) => {
+            const before = old.get(a),
+              now = poses[n];
+            if (now.top > innerHeight) return;
+            const x = before ? before.left - now.left : 0;
+            const y = before
+              ? Math.max(-100, Math.min(100, before.top - now.top))
+              : 14;
+            a.animate(
+              [
+                {
+                  transform: "translate(" + x + "px," + y + "px)",
+                  opacity: before ? 1 : 0,
+                },
+                { transform: "none", opacity: 1 },
+              ],
+              {
+                id: "reflow",
+                duration: 315,
+                delay: before ? 0 : Math.min(n, 5) * 24,
+                fill: "backwards",
+                easing: "cubic-bezier(.22,.84,.27,1)",
+              },
+            );
+          });
+        }),
+    );
+    const saved = history.state?.pocketFilter;
+    if (saved && small.matches)
+      Array.from(this.querySelectorAll("button"))
+        .find((b) => b.textContent === saved)
+        ?.click();
+    this.arrange();
+  }
+  arrange() {
+    if (!this.offsetWidth) return;
+    const heights = [0, 0];
+    const list = Array.from(
+      this.querySelectorAll<HTMLAnchorElement>("a:not([hidden])"),
+      (a) => ({ a, h: a.offsetHeight }),
+    );
+    list.forEach(({ a, h }) => {
+      const col = heights[0] <= heights[1] ? 0 : 1;
+      a.style.top = heights[col] + "px";
+      a.style.left = col ? "calc(50% + 5px)" : "0";
+      heights[col] += h + 10;
+    });
+    this.querySelector<HTMLElement>(".p-stream")!.style.height =
+      Math.max(...heights) + "px";
+  }
+  disconnectedCallback() {
+    this.observer.disconnect();
+  }
+}
+if (!customElements.get("pocket-feed"))
+  customElements.define("pocket-feed", PocketFeed);
+</script>

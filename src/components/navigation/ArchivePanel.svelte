@@ -26,7 +26,7 @@ const posts = sortedPosts.filter(p =>
 );
 let preferred = params.get("view");
 try { preferred ||= localStorage.getItem("archive-view"); } catch {}
-let mode = modes.find(m=>m.id===preferred)?.id ?? "annual";
+let mode = modes.find(m=>m.id===preferred)?.id ?? (innerWidth<768 ? "index" : "annual");
 let root:HTMLElement;
 let generation = 0;
 

@@ -53,7 +53,7 @@ function start(auto) {
     const main = document.querySelector("#swup-container");
     if (!main || reduced.matches) return;
     const about = main.querySelector(".about-me");
-    if (auto && (!about || seen)) return;
+    if (auto && (innerWidth < 768 || !about || seen)) return;
     cancel?.();
     if (about) {
         seen = true;

@@ -33,17 +33,19 @@ pnpm dev
 
 ## 手机预览
 
+首页可以按分类筛选。点进文章，底栏就换成目录、字号和沉浸阅读。看完点「返回」，接着从刚才那张卡片往下逛。
+
 <p align="center">
-  <a href="docs/mobile-home.png"><img src="docs/mobile-home.png" width="292" alt="当前版 · 浅色单列首页，阿卷在窗边听歌"></a>
-  <a href="docs/mobile-about.png"><img src="docs/mobile-about.png" width="292" alt="当前版 · 深色关于页，阿泊的签名和自我介绍"></a>
+  <a href="docs/mobile-flow.png"><img src="docs/mobile-flow.png" width="292" alt="双列首页和底部导航"></a>
+  <a href="docs/mobile-toc.png"><img src="docs/mobile-toc.png" width="292" alt="阅读目录，显示当前章节和阅读进度"></a>
 </p>
 
 <details>
-<summary>设计实验 · 双列首页和底部目录（尚未合入 main）</summary>
+<summary>文章列表和关于页</summary>
 
 <p align="center">
-  <a href="docs/mobile-flow.png"><img src="docs/mobile-flow.png" width="292" alt="实验版 · 双列文章、分类筛选和底部导航"></a>
-  <a href="docs/mobile-toc.png"><img src="docs/mobile-toc.png" width="292" alt="实验版 · 从阅读页底部展开的章节目录"></a>
+  <a href="docs/mobile-list.png"><img src="docs/mobile-list.png" width="292" alt="单列文章和分类筛选"></a>
+  <a href="docs/mobile-about.png"><img src="docs/mobile-about.png" width="292" alt="关于页，轻点签名可以让句号弹向花朵"></a>
 </p>
 
 </details>

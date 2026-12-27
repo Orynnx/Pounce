@@ -4,7 +4,7 @@ import Pagination from "../../components/control/Pagination.astro";
 import PostPage from "@components/article/PostPage.astro";
 import { PAGE_SIZE } from "../../constants/constants";
 import MainGridLayout from "../../layouts/MainGridLayout.astro";
-import { getSortedPosts } from "../../utils/content-utils";
+import { getSortedPosts, getCategoryList } from "../../utils/content-utils";
 
 export const getStaticPaths = (async ({ paginate }) => {
 	const allBlogPosts = await getSortedPosts();
@@ -14,10 +14,13 @@ export const getStaticPaths = (async ({ paginate }) => {
 
 const { page } = Astro.props;
 
+const order = [...new Set((await getSortedPosts()).map(p=>p.data.category))];
+const categories=(await getCategoryList()).sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name));
 const len = page.data.length;
 ---
 
 <MainGridLayout title="文章">
+    <div class="p-filter p-categories"><a href="/articles/" aria-current="page">全部</a>{categories.map(c=><a href={c.url}>{c.name}</a>)}</div>
     {len > 0 ? <PostPage page={page} /> : <p class="card-base p-8 text-75">暂无文章</p>}
     {page.lastPage > 1 && <Pagination class="mx-auto onload-animation" page={page} style={`animation-delay: calc(var(--content-delay) + ${(len)*50}ms)`}></Pagination>}
 </MainGridLayout>
