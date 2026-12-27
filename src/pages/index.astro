@@ -1,4 +1,5 @@
 ---
+import { readingDuration } from "@i18n/translation";
 import { notes, categoryIcons } from "../personality";
 import { Image } from "astro:assets";
 import { Icon } from "astro-icon/components";
@@ -173,7 +174,7 @@ function excerptParts(text: string) {
                                 <div class="copy">
                                     <div class="meta">
                                         <span>{data.category || "未分类"}{data.sample && " · 示例"}</span>
-                                        <span class="duration"><time datetime={date(data.published)}>{date(data.published)}</time><span>{readTimes[index]} 分钟阅读 <Icon name="material-symbols:arrow-forward-rounded" /></span></span>
+                                        <span class="duration"><time datetime={date(data.published)}>{date(data.published)}</time><span>{readingDuration(readTimes[index])} <Icon name="material-symbols:arrow-forward-rounded" /></span></span>
                                     </div>
                                     <h2>{data.title}</h2>
                                     {(!illustrated[index] || (index === 0 && data.description)) &&

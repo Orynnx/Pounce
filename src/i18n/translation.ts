@@ -1,5 +1,5 @@
 import { siteConfig } from "../config";
-import type I18nKey from "./i18nKey";
+import I18nKey from "./i18nKey";
 import { en } from "./languages/en";
 import { es } from "./languages/es";
 import { id } from "./languages/id";
@@ -45,4 +45,10 @@ export function getTranslation(lang: string): Translation {
 export function i18n(key: I18nKey): string {
 	const lang = siteConfig.lang || "en";
 	return getTranslation(lang)[key];
+}
+
+export function readingDuration(minutes: number): string {
+	const unit = i18n(minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount);
+	const prefix = /^zh/i.test(siteConfig.lang) ? "约 " : "≈ ";
+	return prefix + minutes + " " + unit;
 }
