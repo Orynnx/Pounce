@@ -102,18 +102,23 @@ class SignatureDisc extends HTMLElement {
         const events = new AbortController();
         const options = {signal: events.signal};
         let frame = 0, last = 0, launch = 0, windup = 0;
-        let hover = false, x = 0, y = 0, radius = 1, outbound = 0;
+        let hover = false, replay = false, x = 0, y = 0, radius = 1, outbound = 0;
+        let startX = 0, startY = 0, back = 0, elapsed = 0;
+        let bx = 0, by = 0;
+        let recall: { x: number; y: number; duration: number } | undefined;
         const gravity = 3000, contact = .088, landing = .145;
         const nx = Math.cos(50*Math.PI/180), ny = Math.sin(50*Math.PI/180);
         const reset = () => {
             cancelAnimationFrame(frame);
             frame = launch = windup = 0;
+            bx = by = elapsed = startX = startY = 0;
+            replay = false;
+            recall = undefined;
             ball.style.removeProperty("transform");
             flower.style.removeProperty("transform");
         };
         const tick = (time: number) => {
             if (!launch) {
-                // The pointer can interrupt the wind-up, never the free flight.
                 windup += (hover ? 1 : -1)*Math.max(0,time-last)/90;
                 last = time;
                 if (windup <= 0 && !hover) return reset();
@@ -125,17 +130,35 @@ class SignatureDisc extends HTMLElement {
                 }
                 launch = time-(windup-1)*90;
             }
-            const t = (time-launch)/1000;
-            const back = outbound*.86;
-            const incomingX = x/outbound;
-            const incomingY = y/outbound + gravity*outbound/2;
+            let t = Math.max(0, (time-launch)/1000);
+            // 从上一帧的实际位置重新发射。贴着花瓣时先等接触结束，避免零距二次碰撞。
+            if (replay && (recall || t >= outbound+contact+.10)) {
+                const height = (x-bx)*ny/nx-(y-by);
+                if (x-bx >= 25 && height >= 35 && by <= 0) {
+                    startX = bx;
+                    startY = by;
+                    outbound = Math.sqrt(2*height/gravity);
+                    launch = time;
+                    t = 0;
+                    replay = false;
+                    recall = undefined;
+                }
+            }
+            elapsed = t;
+            const incomingX = (x-startX)/outbound;
+            const incomingY = (y-startY)/outbound + gravity*outbound/2;
             const outgoingX = -x/back;
             const outgoingY = -y/back - gravity*back/2;
-            const sinceRelease = t-outbound-contact;
-            let bx = 0, by = 0, squeeze = 0, flatten = 0, pushX = 0, pushY = 0;
-            if (t < outbound) {
-                bx = incomingX*t;
-                by = (incomingY-gravity*outbound)*t + gravity*t*t/2;
+            const sinceRelease = recall ? t-recall.duration+back : t-outbound-contact;
+            let squeeze = 0, flatten = 0, pushX = 0, pushY = 0;
+            if (recall && t < recall.duration) {
+                // 移出时改变一次初速度，之后仍然只受重力，回到句号的原点。
+                const remaining = recall.duration-t;
+                bx = recall.x * remaining/recall.duration;
+                by = recall.y * remaining/recall.duration - gravity*t*remaining/2;
+            } else if (!recall && t < outbound) {
+                bx = startX + incomingX*t;
+                by = startY + (incomingY-gravity*outbound)*t + gravity*t*t/2;
             } else if (sinceRelease < 0) {
                 // The petal absorbs and releases the ball. Match both flight velocities.
                 const u = (t-outbound)/contact;
@@ -147,7 +170,7 @@ class SignatureDisc extends HTMLElement {
                 by = y+pushY;
                 squeeze = .22*Math.sin(Math.PI*u);
             } else if (sinceRelease < back+landing) {
-                const ring = Math.sin(38*sinceRelease)*Math.exp(-17*sinceRelease);
+                const ring = recall ? 0 : Math.sin(38*sinceRelease)*Math.exp(-17*sinceRelease);
                 pushX = outgoingX*ring/38;
                 pushY = outgoingY*ring/38;
                 if (sinceRelease < back) {
@@ -155,19 +178,29 @@ class SignatureDisc extends HTMLElement {
                     by = y + outgoingY*sinceRelease + gravity*sinceRelease*sinceRelease/2;
                 } else {
                     const u = (sinceRelease-back)/landing;
+                    bx = 0;
                     flatten = .48*Math.sin(Math.PI*u)*Math.exp(-2*u);
                     by = flatten*5;
                 }
-            } else return reset();
+            } else {
+                const again = hover && replay;
+                reset();
+                if (again) enter();
+                return;
+            }
             const axis = (sx:number,sy:number) => `rotate(50deg) scale(${sx},${sy}) rotate(-50deg)`;
             const pressure = (pushX*nx+pushY*ny)/radius;
             ball.style.transform = `translate(${bx}px,${by}px) scale(${1+flatten},${1-flatten}) ` + axis(1-squeeze,1+squeeze*.7);
             flower.style.transform = `translate(${pushX*.4}px,${pushY*.4}px) ` + axis(1-.6*pressure,1+.15*pressure);
             frame = requestAnimationFrame(tick);
         };
-        card.addEventListener("pointerenter", () => {
+        const enter = () => {
             hover = true;
-            if (frame || reduced.matches || !this.offsetWidth) return;
+            if (frame) {
+                if (launch) replay = true;
+                return;
+            }
+            if (reduced.matches || !this.offsetWidth) return;
             const start = ball.getBoundingClientRect();
             const end = this.getBoundingClientRect();
             radius = end.width*.48;
@@ -178,10 +211,18 @@ class SignatureDisc extends HTMLElement {
             // Solve for a launch whose impact velocity is normal to the ninth petal.
             outbound = Math.sqrt(2*(x*ny/nx-y)/gravity);
             if (!(outbound > 0)) return;
+            back = outbound*.86;
             last = performance.now();
             frame = requestAnimationFrame(tick);
-        }, options);
-        const leave = () => {hover = false};
+        };
+        card.addEventListener("pointerenter", enter, options);
+        const leave = () => {
+            hover = replay = false;
+            if (!launch || recall || elapsed >= outbound) return;
+            const duration = Math.max(.09, Math.sqrt((2*Math.max(0,-by)+bx*.55)/gravity));
+            recall = {x:bx, y:by, duration};
+            launch = performance.now();
+        };
         card.addEventListener("pointerleave", leave, options);
         card.addEventListener("pointercancel", leave, options);
         reduced.addEventListener("change", reset, options);
@@ -251,7 +292,7 @@ if(!customElements.get("school-name")) customElements.define("school-name",Schoo
     signature-disc svg {width:100%;height:100%;display:block}
     @container (max-width:22rem) {signature-disc {display:none}}
     @media(max-width:800px) {signature-disc {display:none}}
-    .signature p {font-size:clamp(2.4rem,3.8vw,3.55rem);line-height:.96;max-width:8ch;font-weight:750;letter-spacing:-.065em;overflow-wrap:anywhere}
+    .signature p {font-size:clamp(2.4rem,3.8vw,3.55rem);line-height:.96;max-width:7ch;text-wrap:balance;font-weight:750;letter-spacing:-.065em;overflow-wrap:anywhere}
     .signature p span {position:relative;display:inline-block;color:transparent}
     .signature p i {position:absolute;left:calc(50% + .12em);bottom:.15em;width:.18em;height:.18em;border-radius:50%;background:var(--signature-color);translate:-50% 0}
     .campus {overflow-wrap:anywhere;min-height:13.75rem;justify-content:flex-start}
