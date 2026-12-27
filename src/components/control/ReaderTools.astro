@@ -23,7 +23,7 @@ const { standalone } = Astro.props;
     <button type="button" class="read-top" aria-label="回到顶部" title="回到顶部">
         <Icon name="material-symbols:vertical-align-top-rounded"/>
     </button>
-    <button type="button" class="leave-reader">退出沉浸 <kbd>Esc</kbd></button>
+    <button type="button" class="leave-reader"><Icon name="material-symbols:fullscreen-exit-rounded"/>退出沉浸</button>
 </reader-tools>
 <script>
 class ReaderTools extends HTMLElement {
@@ -111,8 +111,6 @@ class ReaderTools extends HTMLElement {
         slider.addEventListener("input",()=>{prefs.size=slider.valueAsNumber;update()},{signal});
         let startY = 0;
         let focusY = 0;
-        let hintTimer = 0;
-        signal.addEventListener("abort",()=>clearTimeout(hintTimer));
         const immerse = (on:boolean) => {
             if (panel.matches(":popover-open")) panel.hidePopover();
             const unchanged = !on && Math.abs(scrollY-focusY)<2;
@@ -120,10 +118,8 @@ class ReaderTools extends HTMLElement {
             preserve(()=>body.toggleAttribute("data-read-focus",on));
             if(on) focusY = scrollY;
             if(unchanged) window.scrollTo({top:startY,behavior:"instant"});
-            clearTimeout(hintTimer);
-            exit.classList.toggle("reveal",on);
-            if(on) hintTimer = window.setTimeout(()=>exit.classList.remove("reveal"),1800);
-            if (!on) document.querySelector<HTMLElement>("[data-immerse]")?.focus({preventScroll:true});
+            const target = on ? exit : Array.from(document.querySelectorAll<HTMLElement>("[data-immerse]")).find(btn=>btn.getClientRects().length);
+            target?.focus({preventScroll:true});
         };
         document.addEventListener("click",e=>{
             const btn = (e.target as Element).closest("button");
@@ -141,9 +137,6 @@ class ReaderTools extends HTMLElement {
         document.addEventListener("keydown",e=>{
             if(e.key==="Escape" && body.hasAttribute("data-read-focus") && !document.fullscreenElement) immerse(false);
         },{signal});
-        document.addEventListener("pointermove",e=>{
-            if(body.hasAttribute("data-read-focus")) exit.classList.toggle("reveal",e.clientY<86);
-        },{signal});
         const progress = () => {
             const end=content.getBoundingClientRect().bottom+scrollY-innerHeight;
             top.style.setProperty("--angle",Math.min(1,scrollY/Math.max(1,end))*360+"deg");
@@ -151,7 +144,7 @@ class ReaderTools extends HTMLElement {
             position();
         };
         window.addEventListener("scroll",progress,{signal,passive:true});
-        window.addEventListener("resize",()=>{progress();sync();if(innerWidth<1024) body.removeAttribute("data-read-focus")},{signal});
+        window.addEventListener("resize",()=>{progress();sync()},{signal});
         requestAnimationFrame(()=>{if(!signal.aborted) progress()});
     }
     disconnectedCallback() {

@@ -65,7 +65,6 @@
     & .home .duration > span { display:flex; gap:.3rem; align-items:center; justify-content:flex-end; opacity:0; transform:translateY(100%); }
     & .home article:is(:hover,:focus-within) .duration time { opacity:0; transform:translateY(-100%); }
     & .home article:is(:hover,:focus-within) .duration > span { opacity:1; transform:none; }
-    & .home .cards article.plain:not(:first-child)>a { flex:1; }
     & .home .cards .plain:not(:first-child) .copy { padding-right:5px; }
     & .home .plain .copy { transition:transform .26s var(--snap); }
     & .home .plain:is(:hover,:focus-within) .copy { transform:translateX(4px); }

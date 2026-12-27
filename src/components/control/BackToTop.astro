@@ -2,48 +2,34 @@
 import { Icon } from "astro-icon/components";
 ---
 
-<!-- There can't be a filter on parent element, or it will break `fixed` -->
-<div class="back-to-top-wrapper hidden lg:block">
-    <div id="back-to-top-btn" class="back-to-top-btn hide flex items-center rounded-[var(--radius-medium)] overflow-hidden transition" onclick="backToTop()">
-        <button aria-label="Back to Top" class="btn-card h-[3.75rem] w-[3.75rem]">
-            <Icon name="material-symbols:keyboard-arrow-up-rounded" class="mx-auto"></Icon>
-        </button>
-    </div>
-</div>
+<button id="back-to-top-btn" type="button" aria-label="回到顶部" inert
+    class="back-to-top-wrapper grid btn-card rounded-[var(--radius-medium)]">
+    <Icon name="material-symbols:keyboard-arrow-up-rounded" />
+</button>
 
-<style lang="stylus">
-.back-to-top-wrapper
-    width: 3.75rem
-    height: 3.75rem
-    position: absolute
-    right: 0
-    top: 0
-    pointer-events: none
+<style>
+    #back-to-top-btn {
+        position:fixed;
+        z-index:40;
+        right:max(1rem, calc((100% - var(--page-width)) / 2 - 5rem), env(safe-area-inset-right));
+        bottom:10rem;
+        width:3.75rem;
+        height:3.75rem;
+        place-items:center;
 
-.back-to-top-btn
-    color: var(--btn-content)
-    font-size: 2.25rem
-    font-weight: bold
-    border: none
-    position: fixed
-    bottom: 10rem
-    opacity: 1
-    cursor: pointer
-    transform: translateX(5rem)
-    pointer-events: auto
-    i
-        font-size: 1.75rem
-    &.hide
-        transform: translateX(5rem) scale(0.9)
-        opacity: 0
-        pointer-events: none
-    &:active
-      transform: translateX(5rem) scale(0.9)
-
+        font-size:2.25rem;
+        color:var(--btn-content);
+        touch-action:manipulation;
+        transition:opacity .18s, scale .18s, background-color .18s;
+    }
+    #back-to-top-btn[inert] {opacity:0;pointer-events:none}
+    #back-to-top-btn:is([inert],:active) {scale:.9}
+    @media (pointer:coarse), (max-width:1023px) {
+        #back-to-top-btn {
+            right:calc(1rem + env(safe-area-inset-right));
+            bottom:calc(1.25rem + env(safe-area-inset-bottom));
+            width:48px;height:48px;font-size:28px;
+            box-shadow:0 3px 14px #0002;
+        }
+    }
 </style>
-
-<script is:raw is:inline>
-function backToTop() {
-    window.scroll({ top: 0, behavior: 'smooth' });
-}
-</script>

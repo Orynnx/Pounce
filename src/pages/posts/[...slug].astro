@@ -79,6 +79,7 @@ const jsonLd = {
                 <time datetime={entry.data.published.toISOString()}>{formatDateToYYYYMMDD(entry.data.published)}</time>
                 {entry.data.category && <a class="hover:underline" href={getCategoryUrl(entry.data.category)}>{entry.data.category}</a>}
                 <span>{remarkPluginFrontmatter.minutes} {i18n(I18nKey.minutesCount)}</span>
+                <button type="button" class="mobile-immerse" data-immerse aria-label="沉浸阅读"><Icon name="material-symbols:fullscreen-rounded"/></button>
                 <button type="button" class="post-copy" data-copy-post><Icon name="material-symbols:link-rounded"/><span aria-live="polite">复制链接</span></button>
                 {entry.data.updated && entry.data.updated.getTime() !== entry.data.published.getTime() &&
                     <span>更新于 {formatDateToYYYYMMDD(entry.data.updated)}</span>}

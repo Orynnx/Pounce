@@ -14,7 +14,14 @@
     --tile-alpha:0;
   }
   .dark :is(.entry,.home .book) {--tile-fill:var(--primary);--tile-ink:var(--card-bg)}
-  .entry:has(.title:is(:hover,:focus-visible)),.home .book:is(:hover,:focus-visible) {
+  @media (hover:hover) and (pointer:fine) {
+    .entry:has(.title:hover),.home .book:hover {
+      --pull:var(--reserve);
+      --tile-scale:1;
+      --tile-alpha:1;
+    }
+  }
+  .entry:has(.title:focus-visible),.home .book:focus-visible {
     --pull:var(--reserve);
     --tile-scale:1;
     --tile-alpha:1;

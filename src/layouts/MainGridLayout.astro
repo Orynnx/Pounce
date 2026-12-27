@@ -87,6 +87,8 @@ const {
     #top-row { height: 4.5rem; }
     /* Keep the full document in flow so the sticky navbar can reach the footer. */
     #page-body { margin-top: 1rem; }
+    /* Keep the About entrance animation inside the viewport on touch screens. */
+    #page-body:has(.about-me) { overflow-x:clip; }
     body:has(.home-main) #main-grid { padding-inline: 1rem; }
     @media (min-width:1024px) {
         #main-grid {column-gap:1.25rem;row-gap:0}

@@ -328,20 +328,19 @@ init();
 
 document.addEventListener("swup:page:view", initMathScrollbars);
 
-let backToTopBtn = document.getElementById('back-to-top-btn');
-function scrollFunction() {
-	let bannerHeight = window.innerHeight * (BANNER_HEIGHT / 100)
-
-	if (backToTopBtn) {
-		if (document.body.scrollTop > bannerHeight || document.documentElement.scrollTop > bannerHeight) {
-			backToTopBtn.classList.remove('hide')
-		} else {
-			backToTopBtn.classList.add('hide')
-		}
-	}
-
+function syncBackToTop() {
+    const button = document.getElementById("back-to-top-btn");
+    if (button) button.inert = window.scrollY <= innerHeight * BANNER_HEIGHT / 100;
 }
-window.onscroll = scrollFunction
+window.addEventListener("scroll", syncBackToTop, { passive: true });
+window.addEventListener("resize", syncBackToTop);
+window.addEventListener("pageshow", syncBackToTop);
+document.addEventListener("swup:page:view", syncBackToTop);
+document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element && event.target.closest("#back-to-top-btn"))) return;
+    window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+});
+syncBackToTop();
 </script>
 
 <script>
