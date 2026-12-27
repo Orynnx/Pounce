@@ -459,7 +459,9 @@ function excerptParts(text: string) {
         border-radius:var(--radius-large);
         overflow:clip;
     }
-    .cover:has(+ .ticker) { border-radius:var(--radius-large) var(--radius-large) 0 0; }
+    @media (width > 767px) {
+        .cover:has(~ .ticker) { border-bottom-left-radius:0; border-bottom-right-radius:0; }
+    }
     .ticker { border-radius:0 0 var(--radius-large) var(--radius-large); overflow:clip; }
     .cards article:focus-within, .feature:focus-within { outline:2px solid var(--ink); outline-offset:2px; }
     @media(max-width:767px) { :global(body:has(.home-main) #page-body) { margin-top:0!important; } }

@@ -11,10 +11,13 @@ html.dark {
   --ambient:#0003;
   --lift:#0005;
 }
-.home > .ticker,.home > .cover:not(:has(+ .ticker)),
+.home > .ticker,.home > .cover:not(:has(~ .ticker)),
 .about-me :is(.tile,.lake),#main-grid .card-base:not(.float-panel),
 #toc-inner-wrapper:has(table-of-contents) {
   box-shadow:var(--surface-depth);
+}
+@media (max-width:767px) {
+  .home > .cover { box-shadow:var(--surface-depth); }
 }
 /* Follow the actual silhouette of both the shrinking cover and its arrow.
    A box-shadow here would leave an empty rectangular shadow in the gap. */
