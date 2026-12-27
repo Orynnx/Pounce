@@ -1,0 +1,326 @@
+---
+import StatusEmoji from "@components/common/StatusEmoji.astro";
+import { getEntry, render } from "astro:content";
+import { Icon } from "astro-icon/components";
+import ProfileLinks from "@components/common/ProfileLinks.astro";
+import ImageWrapper from "@components/misc/ImageWrapper.astro";
+import AboutFlow from "@components/about/AboutFlow.astro";
+import I18nKey from "../i18n/i18nKey";
+import { i18n } from "../i18n/translation";
+import MainGridLayout from "../layouts/MainGridLayout.astro";
+import { profileConfig as profile } from "../config";
+import LivePortrait from "@components/about/LivePortrait.astro";
+import { mood, portrait3d, shipitIntro } from "../personality";
+import LakeClock from "@components/about/LakeClock.astro";
+
+const page = await getEntry("spec", "about");
+const Content = page?.body?.trim() ? (await render(page)).Content : null;
+const {badges=[], school, city, projects=[]} = page?.data ?? {};
+const interactive = !!(portrait3d.model && portrait3d.poster);
+const half = Math.ceil(badges.length/2);
+---
+<MainGridLayout title={i18n(I18nKey.about)} description={profile.bio}>
+    <div class="about-me text-90" data-pagefind-body>
+        <header class="portrait-row">
+            <div class="badges">{badges.slice(0,half).map(item=>
+                shipitIntro.enabled && item.startsWith(":shipit:")
+                    ? <button type="button" data-shipit aria-label={item.slice(8).trim()+"，连点三次播放彩蛋"}><StatusEmoji text={item}/></button>
+                    : <span><StatusEmoji text={item}/></span>
+            )}</div>
+            <div class:list={["portrait",{interactive}]}>
+                {interactive ? <LivePortrait {...portrait3d} name={profile.name}/> : <>
+                    {profile.avatar && <ImageWrapper src={profile.avatar} alt={profile.name} class="avatar" />}
+                    {mood.emoji && <span title={mood.text}><StatusEmoji text={mood.emoji}/></span>}
+                </>}
+            </div>
+            <div class="badges">{badges.slice(half).map(item=>
+                shipitIntro.enabled && item.startsWith(":shipit:")
+                    ? <button type="button" data-shipit aria-label={item.slice(8).trim()+"，连点三次播放彩蛋"}><StatusEmoji text={item}/></button>
+                    : <span><StatusEmoji text={item}/></span>
+            )}</div>
+        </header>
+        <h1>关于我</h1>
+        <div class="spread">
+            <section class="tile hello">
+                <svg class="motif" viewBox="0 0 280 245" aria-hidden="true">
+                    {[0,1,2,3,4,5,6].map(i=><path style={`--delay:${i*55}ms`} transform={`translate(${i*25},0)`} d="M140 -10 48 130h65L24 265" fill="none" stroke="currentColor" stroke-width="12"/>)}
+                </svg>
+                <p>你好，很高兴认识你 <span class="wave">👋</span></p>
+                <h2>我是 <b>{profile.name}</b></h2>
+                <ProfileLinks links={profile.links}/>
+            </section>
+            <section class="tile signature">
+                <small>签名</small>
+                <signature-disc aria-hidden="true">
+                    <svg viewBox="0 0 200 200" fill="currentColor">
+                        {Array.from({length:9},(_,i) =>
+                            <path d="M94 82 C83 61 61 14 91 5 C123 -5 123 48 104 82 Z" transform={`rotate(${i*40} 100 100)`} opacity=".68"/>
+                        )}
+                    </svg>
+                </signature-disc>
+                <p>{profile.bio.replace(/\.$/,"")}{profile.bio.endsWith(".") && <span>.<i aria-hidden="true"></i></span>}</p>
+            </section>
+        </div>
+        <AboutFlow location={!!(city || school)} projects={projects.length}>
+        {Content && <Content/>}
+        <Fragment slot="location">
+        {(city || school) && <div class="spread reverse">
+            {city && <LakeClock name={city.name} zone={city.zone}/>}
+            {school && <section class="tile campus">
+                <small><Icon name="fa6-solid:graduation-cap"/> 学校</small>
+                <h2>{school.name}</h2>
+                <b aria-hidden="true">{school.initials}</b>
+                {school.alternate ? <school-name>
+                    <button type="button" title="切换学校全称" aria-label="切换学校全称" aria-pressed="false">
+                        <span>{school.expansion}</span><span>{school.alternate}</span>
+                        <Icon name="material-symbols:swap-horiz-rounded"/>
+                    </button>
+                </school-name> : <p>{school.expansion}</p>}
+            </section>}
+        </div>}
+        </Fragment>
+        <Fragment slot="projects">
+        {projects.length>0 && <about-projects class="tile projects">
+                <small>公开项目</small>
+                {projects.map(project=><a href={project.url} target="_blank" rel="noopener">
+                    <span class="project-icon"><Icon name={project.icon}/></span>
+                    <div><h3>{project.title}</h3><p>{project.description}</p></div>
+                    <Icon name="material-symbols:north-east-rounded"/>
+                </a>)}
+            </about-projects>}
+        </Fragment>
+        </AboutFlow>
+<script>
+class SignatureDisc extends HTMLElement {
+    dispose?: () => void;
+    connectedCallback() {
+        const card = this.parentElement!;
+        const ball = card.querySelector<HTMLElement>("p i");
+        const flower = this.querySelector("svg");
+        if (!ball || !flower) return;
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+        const events = new AbortController();
+        const options = {signal: events.signal};
+        let frame = 0, last = 0, launch = 0, windup = 0;
+        let hover = false, x = 0, y = 0, radius = 1, outbound = 0;
+        const gravity = 3000, contact = .088, landing = .145;
+        const nx = Math.cos(50*Math.PI/180), ny = Math.sin(50*Math.PI/180);
+        const reset = () => {
+            cancelAnimationFrame(frame);
+            frame = launch = windup = 0;
+            ball.style.removeProperty("transform");
+            flower.style.removeProperty("transform");
+        };
+        const tick = (time: number) => {
+            if (!launch) {
+                // The pointer can interrupt the wind-up, never the free flight.
+                windup += (hover ? 1 : -1)*Math.max(0,time-last)/90;
+                last = time;
+                if (windup <= 0 && !hover) return reset();
+                if (windup < 1) {
+                    const s = .20*Math.sin(windup*Math.PI);
+                    ball.style.transform = `translateY(${s*5}px) scale(${1+s},${1-s})`;
+                    frame = requestAnimationFrame(tick);
+                    return;
+                }
+                launch = time-(windup-1)*90;
+            }
+            const t = (time-launch)/1000;
+            const back = outbound*.86;
+            const incomingX = x/outbound;
+            const incomingY = y/outbound + gravity*outbound/2;
+            const outgoingX = -x/back;
+            const outgoingY = -y/back - gravity*back/2;
+            const sinceRelease = t-outbound-contact;
+            let bx = 0, by = 0, squeeze = 0, flatten = 0, pushX = 0, pushY = 0;
+            if (t < outbound) {
+                bx = incomingX*t;
+                by = (incomingY-gravity*outbound)*t + gravity*t*t/2;
+            } else if (sinceRelease < 0) {
+                // The petal absorbs and releases the ball. Match both flight velocities.
+                const u = (t-outbound)/contact;
+                const a = contact*u*(1-u)*(1-u);
+                const b = -contact*u*u*(1-u);
+                pushX = incomingX*a + outgoingX*b;
+                pushY = incomingY*a + outgoingY*b;
+                bx = x+pushX;
+                by = y+pushY;
+                squeeze = .22*Math.sin(Math.PI*u);
+            } else if (sinceRelease < back+landing) {
+                const ring = Math.sin(38*sinceRelease)*Math.exp(-17*sinceRelease);
+                pushX = outgoingX*ring/38;
+                pushY = outgoingY*ring/38;
+                if (sinceRelease < back) {
+                    bx = x + outgoingX*sinceRelease;
+                    by = y + outgoingY*sinceRelease + gravity*sinceRelease*sinceRelease/2;
+                } else {
+                    const u = (sinceRelease-back)/landing;
+                    flatten = .48*Math.sin(Math.PI*u)*Math.exp(-2*u);
+                    by = flatten*5;
+                }
+            } else return reset();
+            const axis = (sx:number,sy:number) => `rotate(50deg) scale(${sx},${sy}) rotate(-50deg)`;
+            const pressure = (pushX*nx+pushY*ny)/radius;
+            ball.style.transform = `translate(${bx}px,${by}px) scale(${1+flatten},${1-flatten}) ` + axis(1-squeeze,1+squeeze*.7);
+            flower.style.transform = `translate(${pushX*.4}px,${pushY*.4}px) ` + axis(1-.6*pressure,1+.15*pressure);
+            frame = requestAnimationFrame(tick);
+        };
+        card.addEventListener("pointerenter", () => {
+            hover = true;
+            if (frame || reduced.matches || !this.offsetWidth) return;
+            const start = ball.getBoundingClientRect();
+            const end = this.getBoundingClientRect();
+            radius = end.width*.48;
+            const reach = radius + start.width/2;
+            x = end.left + end.width/2 - start.left - start.width/2 - nx*reach;
+            y = end.top + end.height/2 - start.top - start.height/2 - ny*reach;
+            if (x < 45) return;
+            // Solve for a launch whose impact velocity is normal to the ninth petal.
+            outbound = Math.sqrt(2*(x*ny/nx-y)/gravity);
+            if (!(outbound > 0)) return;
+            last = performance.now();
+            frame = requestAnimationFrame(tick);
+        }, options);
+        const leave = () => {hover = false};
+        card.addEventListener("pointerleave", leave, options);
+        card.addEventListener("pointercancel", leave, options);
+        reduced.addEventListener("change", reset, options);
+        window.addEventListener("resize", reset, options);
+        this.dispose = () => {events.abort(); reset()};
+    }
+    disconnectedCallback() { this.dispose?.() }
+}
+if (!customElements.get("signature-disc")) customElements.define("signature-disc",SignatureDisc);
+
+class AboutProjects extends HTMLElement {
+    observer?: IntersectionObserver;
+    connectedCallback() {
+        if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+        this.observer = new IntersectionObserver(([entry])=>{
+            if (!entry.isIntersecting) return;
+            this.observer?.disconnect();
+            this.classList.add("arrived");
+        });
+        this.observer.observe(this);
+    }
+    disconnectedCallback(){ this.observer?.disconnect(); }
+}
+if(!customElements.get("about-projects")) customElements.define("about-projects",AboutProjects);
+class SchoolName extends HTMLElement {
+    connectedCallback() {
+        const button=this.querySelector("button")!;
+        button.onclick=()=>button.setAttribute("aria-pressed",String(button.getAttribute("aria-pressed")!=="true"));
+    }
+}
+if(!customElements.get("school-name")) customElements.define("school-name",SchoolName);
+</script>
+    </div>
+</MainGridLayout>
+<style>
+    :global(#main-grid:has(.about-me) #sidebar){display:none}
+    :global(#main-grid:has(.about-me) main){grid-column:1/-1;min-width:0}
+    .about-me {--gap:1.25rem;--pad:clamp(1.35rem,2.25vw,2rem);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);padding-top:1.2rem}
+    .portrait-row {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:2rem}
+    .portrait {position:relative;width:9.75rem;aspect-ratio:1}
+    .portrait.interactive {width:clamp(17rem,26vw,22.5rem);aspect-ratio:9/7}
+    .portrait-row:has(.interactive) {gap:clamp(.5rem,1.6vw,1.6rem);margin-block:-.6rem -1rem}
+    .portrait :global(.avatar) {width:100%;height:100%;border-radius:50%;border:5px solid var(--card-bg);box-shadow:0 5px 20px #13264613}
+    .portrait>span {position:absolute;right:2px;bottom:6px;display:grid;place-items:center;width:2.7rem;aspect-ratio:1;background:var(--card-bg);border-radius:50%;font-size:1.55rem;box-shadow:0 3px 12px #14233520}
+    .badges {display:flex;flex-direction:column;align-items:flex-end;gap:.6rem}
+    .badges:last-child {align-items:flex-start}
+    .badges button {user-select:none;touch-action:manipulation;cursor:pointer;color:inherit}
+    .badges button:active {scale:.94}
+    .badges :is(span,button) {padding:.43rem .95rem;background:var(--card-bg);border-radius:2rem;font-size:.96rem;font-weight:650;box-shadow:0 3px 10px #11243c08}
+    .badges :is(span,button):nth-child(2){margin-inline:1.8rem}
+    h1 {text-align:center;font-size:2.1rem;line-height:1.25;letter-spacing:-.04em;font-weight:900;margin-bottom:.6rem}
+    .spread {display:grid;gap:var(--gap);grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+    .spread.reverse {grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+    .spread>:only-child {grid-column:1/-1}
+    .tile {position:relative;isolation:isolate;overflow:hidden;border-radius:var(--radius-large);background:var(--card-bg);padding:var(--pad);display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+    small {font-weight:700;font-size:.95rem;display:flex;gap:.6rem;align-items:center;opacity:.82}
+    h2 {font-size:clamp(1.75rem,2.7vw,2.6rem);font-weight:850;line-height:1.25;letter-spacing:-.045em}
+    .hello {background:var(--solid-action);color:white;min-height:14rem}
+    .motif {position:absolute;inset:0 -1rem 0 auto;height:100%;width:46%;opacity:.11;z-index:-1}
+    .hello h2 {margin:.45rem 0 .5rem}
+    .hello h2 b {font-size:1.24em;letter-spacing:-.05em;overflow-wrap:anywhere}
+    .hello :global(.contacts){padding:0;margin-top:1.15rem;border:0}
+    .hello :global(.contacts a){color:white;background:#ffffff26;min-height:38px;padding:.45rem .95rem}
+    .hello :global(.contacts a:hover){background:#ffffff40}
+    .signature {justify-content:space-between;container-type:inline-size}
+    signature-disc {position:absolute;right:-4%;bottom:-16%;width:45%;max-width:15rem;aspect-ratio:1;pointer-events:none;color:var(--signature-color)}
+    signature-disc svg {width:100%;height:100%;display:block}
+    @container (max-width:22rem) {signature-disc {display:none}}
+    @media(max-width:800px) {signature-disc {display:none}}
+    .signature p {font-size:clamp(2.4rem,3.8vw,3.55rem);line-height:.96;max-width:8ch;font-weight:750;letter-spacing:-.065em;overflow-wrap:anywhere}
+    .signature p span {position:relative;display:inline-block;color:transparent}
+    .signature p i {position:absolute;left:calc(50% + .12em);bottom:.15em;width:.18em;height:.18em;border-radius:50%;background:var(--signature-color);translate:-50% 0}
+    .campus {overflow-wrap:anywhere;min-height:13.75rem;justify-content:flex-start}
+    .campus h2 {margin:.5rem 0 2.6rem}
+    .campus b {position:absolute;right:-.04em;bottom:-.18em;font-size:clamp(7rem,14vw,13rem);letter-spacing:-.08em;color:var(--btn-content);opacity:.12;z-index:-1;line-height:1.05}
+    school-name {margin-top:auto;max-width:100%}
+    school-name button {max-width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.6rem;align-items:center;color:var(--btn-content);font-size:1.13rem;font-weight:700;text-align:left}
+    school-name span {grid-area:1/1}
+    school-name svg {font-size:1.4rem}
+    school-name [aria-pressed=false] span:nth-child(2),school-name [aria-pressed=true] span:first-child {opacity:0;translate:0 .55rem;visibility:hidden}
+    .projects {align-items:stretch;padding-bottom:1rem}
+    .projects small {margin-bottom:.45rem}
+    .projects a {min-width:0;overflow-wrap:anywhere;display:flex;align-items:center;gap:1rem;padding:1rem 0}
+    @media(min-width:901px) {
+        .projects {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));column-gap:2rem}
+        .projects small {grid-column:1/-1}
+        .projects a {min-width:0;overflow-wrap:anywhere}
+    }
+    @media(max-width:900px){.projects a+a {border-top:1px solid var(--line-divider)}}
+    .projects h3 {font-size:1.25rem;font-weight:700}
+    .projects p {font-size:1rem;opacity:.82}
+    .project-icon {flex:none;width:3rem;aspect-ratio:1;display:grid;place-items:center;background:var(--btn-regular-bg);color:var(--btn-content);font-size:1.3rem;border-radius:var(--radius-medium)}
+    .projects a>svg {margin-left:auto;font-size:1.4rem;flex:none}
+    .projects a:hover h3 {color:var(--btn-content)}
+    @media(prefers-reduced-motion:no-preference){
+        .about-me {--ease:cubic-bezier(.2,.75,.25,1)}
+        .portrait {animation:arrive .55s var(--ease) backwards}
+        .badges :is(span,button) {animation:unfold .48s var(--ease) calc(.1s + var(--order,0ms)) backwards}
+        .badges:first-child {--from:24px;--out:-9px}
+        .badges:last-child {--from:-24px;--out:9px}
+        .badges :is(span,button):nth-child(2){--order:70ms}
+        .badges :is(span,button):nth-child(3){--order:140ms}
+        .about-me>h1,.spread,.projects.arrived {animation:lift .5s var(--ease) .14s backwards}
+        .spread {animation-delay:.21s}
+        .spread.reverse {animation-delay:.29s}
+        .projects.arrived {animation-delay:.08s}
+        @keyframes arrive {from{transform:scale(.83);opacity:0} 64%{transform:scale(1.035)}}
+        @keyframes unfold {from{transform:translateX(var(--from)) scale(.92);opacity:0}}
+        @keyframes lift {from{transform:translateY(16px);opacity:0}}
+        .portrait :global(img){transition:scale .42s var(--ease)}
+        .portrait:hover :global(img){scale:1.075}
+        .portrait>span,.badges :is(span,button) {transition:translate .35s var(--ease),scale .32s var(--ease),box-shadow .3s}
+        .portrait:hover>span {translate:3px -5px;scale:1.15}
+        .portrait-row:has(.portrait:hover) .badges :is(span,button) {translate:var(--out) 0;transition-delay:var(--order,0ms)}
+        .badges :is(span,button):hover {translate:0 -4px;box-shadow:0 5px 16px #11243c17}
+        .wave {display:inline-block;transform-origin:70% 85%}
+        .hello:is(:hover,:focus-within) .wave {animation:wave .68s ease-in-out}
+        @keyframes wave {25%,75%{rotate:16deg}50%{rotate:-9deg}}
+        .motif path {transition:opacity .45s,translate .55s var(--ease)}
+        .hello:is(:hover,:focus-within) .motif path {animation:glint 1s ease-in-out var(--delay);translate:-9px 0}
+        @keyframes glint {0%,100%{opacity:1}45%{opacity:.15}}
+        .campus b {transition:translate .52s var(--ease),opacity .42s}
+        .campus:is(:hover,:focus-within) b {translate:-.08em -.045em;opacity:.21}
+        school-name span {transition:opacity .16s,translate .25s var(--ease),visibility .16s}
+        school-name button[aria-pressed=false] span:first-child,school-name button[aria-pressed=true] span:nth-child(2) {transition-delay:.13s}
+        school-name svg {transition:rotate .38s var(--ease)}
+        school-name [aria-pressed=true] svg {rotate:180deg}
+        .project-icon,.projects a>svg,.projects a>div {transition:translate .28s var(--ease),background-color .22s,color .22s}
+        .projects a:is(:hover,:focus-visible) .project-icon {background:var(--btn-content);color:var(--card-bg)}
+        .projects a:is(:hover,:focus-visible)>svg {translate:3px -3px}
+        .projects a:is(:hover,:focus-visible)>div {translate:4px 0}
+    }
+    @media(max-width:800px){
+        .about-me {padding:1rem;--gap:.8rem}
+        .spread,.spread.reverse{grid-template-columns:1fr}
+        .portrait-row{gap:.5rem}.portrait{width:clamp(5.2rem,24vw,9rem)}
+        .portrait.interactive {width:min(42vw,17rem)}
+        .portrait-row:has(.interactive) {gap:.1rem;margin-block:0}
+        .badges :is(span,button){font-size:.76rem;padding:.35rem .45rem}.badges :is(span,button):nth-child(2){margin-inline:.25rem}
+        .signature p {margin-top:1rem;max-width:100%}
+    }
+</style>

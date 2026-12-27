@@ -1,0 +1,170 @@
+/* The link keeps its full hit area while the card surface makes room for the arrow. */
+.turn-tile {display:none}
+@media(min-width:769px) {
+  .entry,.home .book {
+    --tile:clamp(60px,5vw,74px);
+    --reserve:calc(var(--tile) + 12px);
+    --pull:0px;
+    --turn:310ms cubic-bezier(.22,.8,.24,1);
+    --surface:var(--card-bg);
+    --curve:var(--radius-large);
+    --tile-fill:var(--solid-action);
+    --tile-ink:white;
+    --tile-scale:.6;
+    --tile-alpha:0;
+  }
+  .dark :is(.entry,.home .book) {--tile-fill:var(--primary);--tile-ink:var(--card-bg)}
+  .entry:has(.title:is(:hover,:focus-visible)),.home .book:is(:hover,:focus-visible) {
+    --pull:var(--reserve);
+    --tile-scale:1;
+    --tile-alpha:1;
+  }
+  .turn-tile {
+    display:grid; place-items:center; position:absolute; z-index:3;
+    right:0; top:50%; width:var(--tile); height:var(--tile);
+    border-radius:min(30%,var(--radius-medium)); background:var(--tile-fill); color:var(--tile-ink);
+    pointer-events:none; opacity:var(--tile-alpha);
+    transform:translateY(-50%) scale(var(--tile-scale));
+    transform-origin:left center;
+    transition:transform var(--turn),opacity .18s ease;
+  }
+  .turn-tile svg {width:52%;height:52%}
+  .entry:has(.title:is(:hover,:focus-visible)) .turn-tile svg,
+  .book:is(:hover,:focus-visible) .turn-tile svg {animation:card-point 1.45s .26s ease-in-out infinite}
+  .entry::before,.home .book::before {
+    content:""; position:absolute; inset:0 var(--pull) 0 0; z-index:-1;
+    pointer-events:none; border-radius:var(--curve);
+    background:var(--surface); transition:right var(--turn),background .2s;
+  }
+  .entry:has(.title:is(:hover,:focus-visible)) {--surface:color-mix(in srgb,var(--card-bg),var(--primary) 6%)}
+  .entry {--tile:var(--card-height,11rem);container-type:inline-size}
+  .entry .turn-tile {border-radius:var(--curve);transform-origin:right center}
+  .entry .turn-tile svg {width:39%}
+  .entry:not(.illustrated) .details {padding-right:calc(11rem + 12px + 1.8rem)}
+  .entry:not(.illustrated) .entry-meta span {translate:calc(11rem + 12px - var(--pull)) 0;transition:translate var(--turn)}
+  .entry.illustrated .preview {
+    margin:10px calc(10px + var(--pull)) 10px calc(var(--pull) * -.55);
+    border-radius:calc(var(--curve) - 10px); transition:margin var(--turn);
+  }
+  .entry.illustrated .details {padding-right:calc(1.8rem + 7rem)}
+  .entry.illustrated .entry-meta span {translate:calc(7rem - var(--pull) * .55) 0;transition:translate var(--turn)}
+  @container (max-width:760px) {
+    .entry.illustrated .details {padding:1.15rem calc(6rem + 1.1rem) 1.15rem 1.15rem}
+    .entry.illustrated .preview {margin-left:calc(var(--pull) * -.45)}
+    .entry.illustrated .entry-meta span {translate:calc(6rem - var(--pull) * .45) 0}
+    .entry .entry-meta {gap:.25rem .5rem;font-size:.8rem}
+    .entry h2 {font-size:1.25rem}
+  }
+  .home .columns .cards article, .home .columns .feature {background:transparent!important;border:0!important;border-radius:var(--radius-large)!important}
+  .home .book {position:relative;isolation:isolate;min-width:0;--surface:var(--paper);--tile:clamp(40px,3.6vw,54px);--reserve:calc(var(--tile) + 9px)}
+  .home .cards article:first-child .book {--surface:var(--mist)}
+  .home .book.slide {--surface:var(--deep);--tile-fill:var(--sun);--tile-ink:var(--press)}
+  /* The tab slides under the opaque card face (::before at -1). */
+  .home .book .turn-tile {
+    z-index:-2;
+    opacity:1;
+    transform:translate(calc(var(--pull) - var(--reserve)), -50%);
+    transition:transform 340ms cubic-bezier(.32,0,.18,1);
+  }
+  .home .book:is(:hover,:focus-visible) .turn-tile {
+    transition:transform 360ms cubic-bezier(.18,.78,.22,1);
+  }
+  .home .book .duration svg {display:none}
+  .home .cards .book :is(.thumb,.photo),.home .feature .book .photo {
+    clip-path:inset(0 var(--pull) 0 0 round var(--image-corners,var(--curve)));
+    transition:clip-path var(--turn);
+  }
+  /* Flush joins stay straight. Only the exposed image corners follow the card. */
+  .home .cards article:first-child .thumb {--image-corners:var(--curve) 0 0 var(--curve)}
+  .home .cards article:not(:first-child) .thumb,.home .feature .photo {--image-corners:var(--curve) var(--curve) 0 0}
+  .home .cards article:nth-child(even) .thumb {--image-corners:0 0 var(--curve) var(--curve)}
+  body:has(.home-main) .home .book :is(.thumb,.photo)::after {
+    right:calc(13px + var(--pull));transition:transform var(--turn),opacity .24s,right var(--turn);
+  }
+  .home .cards article:first-child:not(.plain) .book .copy {
+    transform:translateX(calc(0px - var(--pull)));transition:transform var(--turn);
+  }
+  .home .cards article:is(.plain,:not(:first-child)) .book .duration {
+    transform:translateX(calc(0px - var(--pull)));transition:transform var(--turn);
+  }
+  .home .columns .cards article.plain:not(:first-child) .book {display:flex;justify-content:center}
+  .home .columns .cards article.plain:not(:first-child) .book .copy {padding:20px 22px!important}
+  .home .cards article:is(.plain,:not(:first-child)) .book .copy :is(h2,p),.home .book .caption h2 {
+    max-width:calc(100% - var(--reserve) + 7px);text-wrap:balance;overflow-wrap:anywhere;
+  }
+  /* Mirror only the outside edge. Text and artwork keep their orientation. */
+  .home .left-column .book::before {
+    inset:0 0 0 var(--pull); transition:left var(--turn),background .2s;
+  }
+  .home .left-column .book .turn-tile {
+    left:0; right:auto;
+    transform:translate(calc(var(--reserve) - var(--pull)), -50%);
+  }
+  .home .cards .left-column .book .thumb {
+    clip-path:inset(0 0 0 var(--pull) round var(--image-corners,var(--curve)));
+  }
+  body:has(.home-main) .home .left-column .book .thumb::after {
+    left:calc(13px + var(--pull));right:13px;
+    transition:transform var(--turn),opacity .24s,left var(--turn);
+  }
+  .home .cards article.left-column .book .copy {
+    transform:translateX(var(--pull));transition:transform var(--turn);
+  }
+  /* A carousel already has two arrows. Keep the reading surface stationary. */
+  .home .feature:has(.controls) .book.slide {--reserve:0px;--pull:0px}
+  .home .columns:not(.empty) .feature .controls {
+    z-index:2;background:transparent;
+  }
+  .home .feature .controls::after {
+    content:"";position:absolute;inset:0;z-index:-1;border-radius:99px;
+    background:rgb(12 22 32 / .78);backdrop-filter:blur(12px);pointer-events:none;
+    transition:inset .22s cubic-bezier(.2,.8,.25,1);
+  }
+  .home .feature .controls:is(:hover,:has(:focus-visible))::after {inset:-4px}
+  .home .feature .controls button {position:relative}
+  .home .feature .controls button svg {pointer-events:none}
+  .home .feature .controls button::after {
+    content:"";position:absolute;inset:-4px 0;
+  }
+  .home .feature .controls button:first-child::after {left:-4px}
+  .home .feature .controls button:last-child::after {right:-4px}
+  @media(prefers-reduced-motion:reduce) {
+    .home .feature .controls::after {transition:none}
+  }
+  .home .feature .controls::before {
+    content:"";position:absolute;inset:-8px;z-index:-1;
+  }
+  .home .columns .feature .controls {gap:0;background:#ffffff18;border-radius:2rem}
+  .home .columns .feature .controls button {overflow:visible;width:32px;border-radius:50%;font-size:1.12rem}
+  .home .columns .feature .controls button:not(:hover) {background:transparent!important;color:white}
+  .home .columns .feature .controls button:is(:hover,:focus-visible) {background:var(--sun);color:var(--press)}
+  .home .empty .feature .controls {z-index:2;right:calc(var(--strip) + 24px)}
+  .home .feature {--strip:clamp(40px,3.6vw,54px)}
+}
+@keyframes card-point {
+  0%,46%,100% {transform:translateX(-3%)}
+  21% {transform:translateX(11%)}
+  67% {transform:translateX(5%)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .entry::before,.entry .entry-meta span,.entry.illustrated .preview,.turn-tile {transition:none!important}
+  .turn-tile svg {animation:none!important}
+}
+@media(min-width:769px) {
+  .post-neighbors a {min-width:0}
+  .post-neighbors .btn-card {
+    padding:0; gap:10px; background:transparent;
+    display:grid;grid-template-columns:3.75rem minmax(0,1fr);
+  }
+  .post-neighbors a:last-child .btn-card {grid-template-columns:minmax(0,1fr) 3.75rem;text-align:right}
+  .post-neighbors .btn-card > div {
+    padding-inline:1.25rem;line-height:3.75rem;border-radius:var(--radius-medium);
+    background:var(--card-bg);max-width:none;
+  }
+  .post-neighbors .btn-card svg {
+    width:3.75rem;height:3.75rem;padding:1rem;border-radius:var(--radius-medium);
+    color:var(--btn-content);background:var(--btn-regular-bg);transition:color .2s,background-color .2s;
+  }
+  .post-neighbors a:is(:hover,:focus-visible) svg {background:var(--btn-content);color:var(--card-bg)}
+  .post-neighbors a:is(:hover,:focus-visible) .btn-card > div {background:var(--btn-plain-bg-hover)}
+}

@@ -1,0 +1,121 @@
+---
+import { shipitIntro } from "../../personality";
+import { url } from "../../utils/url-utils";
+---
+{shipitIntro.enabled && <script is:inline define:vars={{src:url("/shipit-intro.js"), icon:url("/shipit.png"), chance:shipitIntro.chance, delay:shipitIntro.delay}}>
+    // 只在浏览器首次解析文档时启动。站内换页沿用 Swup。
+    if (document.readyState === "loading") {
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+        let loading = false;
+        async function show(options) {
+            if (loading || document.getElementById("shipit-show")) return;
+            loading = true;
+            const controller = new AbortController();
+            const cancel = () => controller.abort();
+            const { signal } = controller;
+            document.addEventListener("swup:visit:start", cancel, {signal});
+            window.addEventListener("pagehide", cancel, {signal});
+            // 网络很慢时，不让随机彩蛋在读者开始操作后才突然弹出。
+            if (options.random) {
+                for (const event of ["pointerdown","keydown","wheel","scroll"]) {
+                    window.addEventListener(event, cancel, {signal, passive:true});
+                }
+            }
+            try {
+                const intro = await import(src);
+                if (!signal.aborted) await intro.playIntro({...options,signal});
+            } catch (error) {
+                console.warn("鼠鼠彩蛋加载失败",error);
+            } finally {
+                cancel();
+                loading = false;
+            }
+        }
+
+        // 在关于页原地播放，不改变地址和阅读位置。键盘激活同样有效。
+        let previous, clicks = 0, last = 0;
+        document.addEventListener("click", event => {
+            const button = event.target.closest?.("[data-shipit]");
+            if (!button) { clicks = 0; return; }
+            const now = performance.now();
+            clicks = previous === button && now - last < 650 ? clicks + 1 : 1;
+            previous = button;
+            last = now;
+            if (clicks === 3) {
+                clicks = 0;
+                show({manual:true});
+            }
+        });
+
+        function waitForCover() {
+            const cover = document.querySelector(".home .welcome");
+            if (!cover) return;
+            const life = new AbortController();
+            const {signal} = life;
+            let hint;
+            function clear() {
+                life.abort();
+                observer.disconnect();
+                clearTimeout(timer);
+                hint?.remove();
+            }
+            function current() {
+                const sky = cover.dataset.sky || (document.documentElement.classList.contains("dark") ? "night" : "day");
+                return cover.querySelector("img." + sky);
+            }
+            function check() {
+                if (current()?.complete !== false || reduced.matches || !cover.isConnected) clear();
+            }
+            const timer = setTimeout(() => {
+                check();
+                if (signal.aborted) return;
+                hint = document.createElement("div");
+                hint.className = "shipit-wait";
+                hint.setAttribute("aria-hidden","true");
+                const bar = document.createElement("div");
+                bar.style.setProperty("--mouse",'url("' + icon + '")');
+                hint.append(bar);
+                cover.append(hint);
+            }, delay);
+            const observer = new MutationObserver(check);
+            observer.observe(cover,{attributes:true,attributeFilter:["data-sky"]});
+            observer.observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
+            cover.addEventListener("load", check, {capture:true,signal});
+            cover.addEventListener("error", check, {capture:true,signal});
+            cover.addEventListener("click", clear, {signal});
+            reduced.addEventListener("change",clear,{signal});
+            window.addEventListener("pagehide",clear,{signal});
+            document.addEventListener("swup:visit:start",clear,{signal});
+            check();
+        }
+        if (document.querySelector(".home")) {
+            if (new URLSearchParams(location.search).get("intro")==="shipit") {
+                show({replay:true});
+            } else if (!reduced.matches && !location.hash) {
+                if (Math.random() < chance) show({random:true});
+                else waitForCover();
+            }
+        }
+    }
+</script>}
+<style is:global>
+    .shipit-wait {
+        position:absolute;inset:0;z-index:2;pointer-events:none;
+        display:grid;place-items:center;background:#101625;
+    }
+    .shipit-wait>div {
+        width:min(55%,17rem);height:5px;position:relative;margin-top:2.5rem;
+        border-radius:4px;background:#37425b;
+    }
+    .shipit-wait>div::before,.shipit-wait>div::after {
+        content:"";position:absolute;left:0;bottom:0;
+        animation:shipit-load 5s cubic-bezier(.16,.7,.28,1) both;
+    }
+    .shipit-wait>div::before {height:100%;border-radius:inherit;background:#ffda35}
+    .shipit-wait>div::after {
+        height:3rem;bottom:100%;background:var(--mouse) no-repeat right bottom / 3rem;
+        animation:shipit-load 5s cubic-bezier(.16,.7,.28,1) both, shipit-bob .8s ease-in-out infinite alternate;
+    }
+    @keyframes shipit-load {from{width:24%}to{width:94%}}
+    @keyframes shipit-bob {to{transform:translateY(-4px)}}
+</style>

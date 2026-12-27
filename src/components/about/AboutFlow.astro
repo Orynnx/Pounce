@@ -1,0 +1,127 @@
+---
+import Markdown from "../misc/Markdown.astro";
+
+interface Props { location: boolean; projects: number }
+const { location, projects } = Astro.props;
+// Only top-level Markdown directives render these empty elements.
+const parts = (await Astro.slots.render("default")).trim().split(/<(location|projects)><\/\1>/g);
+const remaining = new Set<string>();
+if (location) remaining.add("location");
+if (projects) remaining.add("projects");
+const rows: {card: string; body: string}[] = [];
+let body = "";
+for (let i = 0; i < parts.length; i++) {
+    if (i % 2 === 0) body += parts[i].trim();
+    else if (remaining.delete(parts[i])) {
+        rows.push({card:parts[i], body});
+        body = "";
+    }
+}
+const extras = [...remaining].map(card => ({card, body:""}));
+if (parts.length === 1) rows.unshift(...extras);
+if (body) rows.push({card:"", body});
+if (parts.length > 1) rows.push(...extras);
+---
+{rows.map(({card,body}) => (
+    <about-row class:list={[card, {pair:body && card && (card !== "projects" || projects <= 3)}]}>
+        {body && <div class="story"><Markdown class="about-prose"><Fragment set:html={body}/></Markdown></div>}
+        {card === "location" && <slot name="location"/>}
+        {card === "projects" && <slot name="projects"/>}
+        {card && body && <div class="story continuation" hidden><Markdown class="about-prose"/></div>}
+    </about-row>
+))}
+
+<script>
+class AboutRow extends HTMLElement {
+    observer?: ResizeObserver;
+    connectedCallback() {
+        if (!this.classList.contains("pair")) return;
+        const lead = this.querySelector<HTMLElement>(".about-prose")!;
+        const tail = this.querySelector<HTMLElement>(".continuation")!;
+        const rest = tail.querySelector(".about-prose")!;
+        const story = lead.parentElement!;
+
+        let width = -1;
+        const layout = () => {
+            if (!this.isConnected) return;
+            this.removeAttribute("data-wide");
+            story.hidden = false;
+            if (rest.childNodes.length) lead.append(...rest.childNodes);
+            tail.hidden = true;
+            if (getComputedStyle(this).getPropertyValue("--paired").trim() !== "1") return;
+            const children = Array.from(lead.children) as HTMLElement[];
+            const top = lead.getBoundingClientRect().top;
+            const limit = parseFloat(getComputedStyle(this).fontSize) * 21;
+            let cut = children.findIndex(el =>
+                el.matches("pre,table,figure,video,iframe,hr") ||
+                el.querySelector("img,pre,table,video,iframe,svg:not(a svg)") ||
+                el.getBoundingClientRect().bottom - top > limit);
+            if (cut < 0) return;
+            while (cut && /^H[1-6]$/.test(children[cut-1].tagName)) cut--;
+            if (!cut) {
+                this.setAttribute("data-wide","");
+                return;
+            }
+            // Move whole siblings so links, controls and heading IDs survive reflow.
+            const range = document.createRange();
+            range.setStartBefore(children[cut]);
+            range.setEnd(lead, lead.childNodes.length);
+            rest.append(range.extractContents());
+            tail.hidden = false;
+        };
+        this.observer = new ResizeObserver(([entry]) => {
+            if (width === entry.contentRect.width) return;
+            width = entry.contentRect.width;
+            layout();
+        });
+        this.observer.observe(this);
+        document.fonts.ready.then(layout);
+    }
+    disconnectedCallback() { this.observer?.disconnect(); }
+}
+if (!customElements.get("about-row")) customElements.define("about-row", AboutRow);
+</script>
+
+<style>
+about-row {display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr);min-width:0}
+.story {
+    min-width:0; padding:var(--pad);background:var(--card-bg);border-radius:var(--radius-large);
+    box-shadow:var(--surface-depth);overflow-wrap:anywhere;
+}
+.story :global(.about-prose) {margin:0;display:flow-root;text-align:start}
+.story :global(.about-prose p) {font-size:1.125rem;line-height:1.85;margin-block:1em}
+.story :global(.about-prose > :first-child) {margin-top:0}
+.story :global(.about-prose > :last-child) {margin-bottom:0}
+.story :global(.about-prose h2) {font-size:1.75rem;line-height:1.25;letter-spacing:-.03em;margin-bottom:.8em}
+@media(min-width:901px) {
+    .pair {--paired:1}
+    .pair:not([data-wide]) {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+    .pair.projects:not([data-wide]):not(:has(.continuation:not([hidden]))) {grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+    .pair.projects:not([data-wide]) > :global(about-projects) {grid-row:1;grid-column:1;align-content:stretch;grid-template-columns:minmax(0,1fr);
+        grid-template-rows:max-content;grid-auto-rows:auto;padding-bottom:0;
+    }
+    .pair.projects:not([data-wide]) :global(about-projects a:first-of-type) {padding-top:.25rem}
+    .pair.projects:not([data-wide]) :global(about-projects a:last-of-type) {padding-bottom:1rem}
+    .pair.projects:not([data-wide]) :global(about-projects a+a) {border-top:1px solid var(--line-divider)}
+    .pair.location:not([data-wide]) > :global(.spread) {grid-template-columns:minmax(0,1fr)}
+    .pair.location:not([data-wide]) :global(.campus) {min-height:10rem;padding-block:1.35rem}
+    .pair.location:not([data-wide]) :global(.campus h2) {margin:.25rem 0 1rem}
+    .pair.location:not([data-wide]) :global(.campus b) {font-size:9rem}
+    .pair.location:not([data-wide]) :global(.lake) {min-height:10rem;padding-block:1.25rem}
+    .pair.projects:not([data-wide]) :global(about-projects p) {text-wrap:balance}
+    /* Distribute spare space only for a short introduction with two paragraphs. */
+    .pair.location:not([data-wide]):has(.continuation[hidden]) > .story:first-child
+        :global(.about-prose:has(> h2:first-child + p + p:last-child)) {
+        display:flex;flex-direction:column;justify-content:space-evenly;height:100%;gap:1rem;
+    }
+    .pair.location:not([data-wide]):has(.continuation[hidden]) > .story:first-child
+        :global(.about-prose:has(> h2:first-child + p + p:last-child) > *) {margin-block:0}
+    /* Keep the start of the next paragraph on the same grid line. */
+    .pair.projects:has(.continuation:not([hidden])) > :global(about-projects) {grid-column:2}
+    .continuation {grid-column:1/-1}
+    .story :global(.about-prose > p:lang(zh)) {text-align:justify;text-align-last:start;text-justify:inter-character}
+    .story :global(.about-prose p) {text-wrap:pretty}
+    .pair.location:not([data-wide]) :global(.campus h2) {overflow-wrap:anywhere}
+    .pair[data-wide] > .story:first-child {grid-row:2}
+}
+</style>

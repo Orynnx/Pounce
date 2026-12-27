@@ -1,0 +1,121 @@
+---
+import sharp from "sharp";
+const { name,zone } = Astro.props;
+
+// 在构建期生成一像素宽的渐变色带，保留原图的坐标和色标。
+// 首次进站不必在切页时为天空和湖面分别编译渐变着色器。
+async function ramp(height: number, stops: [number,string][]) {
+    const colors = stops.map(([offset,color]) => '<stop offset="'+offset+'" stop-color="'+color+'"/>').join("");
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="'+height+'">'
+        + '<linearGradient id="g" x2="0" y2="1">'+colors+'</linearGradient>'
+        + '<rect width="1" height="100%" fill="url(#g)"/></svg>';
+    const png = await sharp(Buffer.from(svg)).png().toBuffer();
+    return "data:image/png;base64," + png.toString("base64");
+}
+const [day,night,water] = await Promise.all([
+    ramp(230, [[0,"#9bceeb"],[.7,"#ffe0ac"],[1,"#ffa669"]]),
+    ramp(230, [[0,"#101937"],[.34,"#30477b"],[.68,"#9586ad"],[1,"#344672"]]),
+    ramp(67, [[0,"#365987"],[1,"#102544"]]),
+]);
+---
+<section class="lake">
+    <svg viewBox="0 0 560 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+            <linearGradient id="evening" x2="1" y2=".3">
+                <stop offset=".22" stop-color="#c2c9f1"/>
+                <stop offset=".67" stop-color="#1c2c65"/>
+            </linearGradient>
+        </defs>
+        <image class="day" href={day} width="560" height="230" preserveAspectRatio="none"/>
+        <image class="night" href={night} width="560" height="230" preserveAspectRatio="none"/>
+        <path class="twilight" d="M0 0h560v230H0z"/>
+        <g class="stars">
+            {Array.from({length:32},(_,i)=><circle cx={232+(i*137)%320} cy={8+(i*i*23+i*7)%104} r={i%5===0?1.4:.72}/>)}
+        </g>
+        <circle class="sun" cx="362" cy="121" r="43" fill="#fff4c8"/>
+        <path class="far" fill="#7eafbe" d="M0 135Q67 110 115 140T238 139T326 143Q383 162 414 139T560 120V180H0Z"/>
+        <path class="near" fill="#4587a5" d="M0 131Q65 128 108 149T232 150Q294 132 334 155T462 140L560 138V176H0Z"/>
+        <path class="day" fill="#357ca2" d="M0 163H560V230H0Z"/>
+        <image class="night" href={water} y="163" width="560" height="67" preserveAspectRatio="none"/>
+        {[...Array(10)].map((_,i)=><rect class="reflection" style={`--phase:-${i*.73}s`} x={340+i%3*7-i*2} y={165+i*5.8} width={40-i%4*8+i*3} height="1.8" rx="1" fill="#ffdd9b"/>)}
+        <g class="shore" fill="#153f60">
+            <path d="M320 172Q410 167 448 145T560 98V188Q504 176 320 172M0 150Q47 134 98 163L236 181H0Z"/>
+            <path d="M0 173Q88 172 196 207T560 210V230H0Z" opacity=".45"/>
+            <g transform="translate(457 50)">
+                <path d="M-1 0H1L3 21H-3Z"/>
+                {[0,1,2,3,4,5,6].map(i=><g transform={`translate(0 ${21+12*i}) scale(${.65+.065*i} 1)`}>
+                    <path d="M-21 -3Q-12 0 0 -10Q12 0 21 -3L14 2H10V14H-10V2H-14Z"/>
+                    <path class="windows" stroke="#ffcb87" stroke-width="2.4" d="M-6 4v4m6-4v4m6-4v4"/>
+                </g>)}
+            </g>
+        </g>
+        <path class="birds" fill="none" stroke="#325979" stroke-width="2" stroke-linecap="round" d="M275 76q7-2 12 4q3-8 10-9m-42 25q5-1 9 3q2-5 7-6"/>
+    </svg>
+    <h2>{name}</h2>
+    <local-clock data-zone={zone}><time></time> <small></small></local-clock>
+</section>
+<style>
+    .lake {position:relative;isolation:isolate;overflow:hidden;min-height:14rem;padding:var(--pad);border-radius:var(--radius-large);background:#add9ee;color:#143a55}
+    svg {position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+    h2 {font-weight:850;font-size:1.85rem;letter-spacing:-.03em}
+    local-clock {font-weight:600;font-size:1.05rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+    local-clock small {margin-inline-start:.3em;font-size:.75em;font-weight:500;opacity:.76}
+    :global(.dark) .lake {background:#101937;color:#f6f8ff}
+    :global(.dark) .lake h2 {color:inherit}
+    :global(.dark) .lake local-clock {color:#dbe7ff}
+    .lake .night, :global(.dark) .lake .day {display:none}
+    :global(.dark) .lake .night {display:inline}
+    :global(.dark) .lake .twilight {fill:#070e32}
+    :global(.dark) .lake:hover .twilight {opacity:.28}
+    :global(.dark) .lake .stars {display:inline;fill:#fff9ec;opacity:.76}
+    :global(.dark) .lake:hover .stars {opacity:1}
+    :global(.dark) .lake .sun {fill:#fff3d7;r:25px;translate:0 -26px;filter:drop-shadow(0 0 12px #ffdfae70)}
+    :global(.dark) .lake .birds {stroke:#e0e9ff}
+    :global(.dark) .lake .far {fill:#455885}
+    :global(.dark) .lake .near {fill:#263e68}
+    :global(.dark) .lake .reflection {fill:#ffdeaf}
+    :global(.dark) .lake .shore {fill:#091631}
+    :global(.dark) .lake .windows {stroke:#ffd288;opacity:.85}
+    :global(.dark) .lake:hover .windows {opacity:1}
+    @media(prefers-reduced-motion:no-preference) {
+        :global(.dark) .lake:hover .sun {translate:0 -51px}
+        .lake {--lake-ease:cubic-bezier(.22,.7,.25,1)}
+        .lake .sun,.lake .birds {transition:translate 1.1s var(--lake-ease)}
+        .lake .twilight,.lake .stars,.lake .windows {opacity:0;transition:opacity .85s ease}
+        .lake .twilight {fill:url(#evening)}
+        .lake .stars {fill:#fffae6}
+        .lake .windows {stroke:#ffeab0;opacity:.42}
+        .lake:hover .twilight {opacity:.92}
+        .lake:hover .stars,.lake:hover .windows {opacity:1;transition-delay:.2s}
+        .lake:hover .sun {translate:0 43px}
+        .lake:hover .birds {translate:28px -17px}
+        .lake .reflection {transform-box:fill-box;transform-origin:center;animation:water 2.9s ease-in-out var(--phase) infinite alternate}
+        @keyframes water {from{transform:translateX(-4px) scaleX(.72);opacity:.54}to{transform:translateX(6px) scaleX(1.09);opacity:1}}
+    }
+    @media(prefers-reduced-motion:reduce){.twilight,.stars{display:none}}
+</style>
+<script>
+class LocalClock extends HTMLElement {
+    timer = 0;
+    connectedCallback(){
+        const time = this.querySelector("time")!;
+        const offset = this.querySelector("small")!;
+        const format = new Intl.DateTimeFormat("zh-CN", {
+            timeZone: this.dataset.zone, timeZoneName: "shortOffset",
+            hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+        });
+        const tick=()=>{
+            // 同一时刻读取当地时间和偏移量，跨夏令时边界也能同步更新。
+            const parts = format.formatToParts(new Date());
+            const part = (type: string) => parts.find(p => p.type === type)?.value ?? "";
+            time.textContent = part("hour") + ":" + part("minute");
+            const zone = part("timeZoneName").replace(/^GMT/, "UTC");
+            offset.textContent = zone === "UTC" ? "UTC+0" : zone;
+            this.timer=window.setTimeout(tick,60000-Date.now()%60000);
+        };
+        tick();
+    }
+    disconnectedCallback(){clearTimeout(this.timer)}
+}
+if(!customElements.get("local-clock"))customElements.define("local-clock",LocalClock);
+</script>

@@ -1,0 +1,120 @@
+/* One glass surface and one avatar travel together between the two states. */
+#nav-dock { display:none; }
+@media (min-width:768px) {
+  #top-row {
+    --dock-x:min(0px,calc(var(--page-width) / 2 - 50vw));
+    --dock-width:7.25rem;
+    --curve:var(--radius-large);
+    --travel:440ms cubic-bezier(.32,0,.12,1);
+    --glass:color-mix(in srgb,var(--card-bg) 76%,transparent);
+    --shade:0 7px 24px -7px #14223b35,0 2px 4px #14223b0f,inset 0 0 0 1px #ffffff6b;
+  }
+  .dark #top-row {
+    --glass:color-mix(in srgb,var(--card-bg) 83%,transparent);
+    --shade:0 9px 28px -7px #0007,0 2px 6px #0002,inset 0 0 0 1px #ffffff1e;
+  }
+  /* Keep the bar, folded dock and its popovers on one surface. */
+  html.dark #top-row {
+    --card-bg: #283343;
+  }
+  html.dark[data-tinted] #top-row {
+    --card-bg: oklch(28% .024 var(--ui-hue));
+  }
+  #top-row #navbar-wrapper {pointer-events:none}
+  #top-row #navbar-wrapper::before {
+    content:""; position:absolute; inset:0 auto auto 0; width:100%; height:4.5rem;
+    background:var(--card-bg); border-radius:0 0 var(--curve) var(--curve);
+    box-shadow:0 3px 16px #11244209;
+    transition:width var(--travel),height var(--travel),transform var(--travel),
+      border-radius var(--travel),background-color .18s,box-shadow .25s;
+  }
+  html[data-scrolled] #top-row #navbar-wrapper::before {
+    background:var(--glass); box-shadow:var(--shade);
+    backdrop-filter:blur(24px) saturate(118%);
+    -webkit-backdrop-filter:blur(24px) saturate(118%);
+  }
+  #top-row #navbar {position:relative}
+  #top-row #navbar .bar {
+    pointer-events:auto; background:transparent!important;box-shadow:none!important;
+    padding-inline:18px!important;border-radius:0 0 var(--curve) var(--curve)!important;
+  }
+  #top-row #navbar .brand img {
+    width:40px;height:40px; border-radius:var(--radius-small);
+    transition:translate var(--travel),scale var(--travel),border-radius var(--travel),transform .24s;
+  }
+  #top-row #navbar :where(.brand span,nav,.tools) {
+    transition:opacity .18s .18s, translate .28s cubic-bezier(.2,.8,.24,1) .15s;
+  }
+  #top-row #navbar .tools {transition:opacity .14s .34s,translate .16s ease-out .33s}
+  #top-row #navbar .brand span {transition-delay:.18s,.13s}
+  #top-row #nav-dock {
+    display:flex;align-items:center;justify-content:flex-end;gap:.35rem;
+    position:absolute;z-index:60;left:0;top:1rem;transform:translateX(var(--dock-x));
+    width:var(--dock-width);height:3.25rem;padding-right:.65rem;
+    color:var(--ink,var(--deep-text));font-size:.9rem;font-weight:700;border-radius:2rem;
+    pointer-events:none;visibility:hidden;opacity:0;transition:opacity .1s,visibility 0s .1s;
+  }
+  .dark #top-row #nav-dock {color:var(--ink,#f4f6fb)}
+  #top-row #nav-dock svg {width:1.1rem;flex:none}
+  #top-row #nav-dock svg path {transform-origin:2px 10px}
+  html[data-folded] #top-row #nav-dock:is(:hover,:focus-visible) {
+    color:var(--btn-content);
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 30%,transparent);
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    #top-row #nav-dock :is(span,svg,path) {
+      transition:transform 260ms cubic-bezier(.2,.78,.24,1);
+    }
+    #top-row #nav-dock path:last-child {transition-delay:45ms}
+    #top-row #nav-dock:is(:hover,:focus-visible) span {transform:translateX(2px)}
+    #top-row #nav-dock:is(:hover,:focus-visible) svg {transform:translateX(5px)}
+    #top-row #nav-dock:is(:hover,:focus-visible) path:first-child {transform:scaleX(.68)}
+    #top-row #nav-dock:is(:hover,:focus-visible) path:last-child {transform:scaleX(1.45)}
+    #top-row #nav-dock:active svg {transform:translateX(2px) scale(.92)}
+  }
+
+  #top-row #nav-dock:focus-visible {outline:2px solid var(--btn-content);outline-offset:3px}
+  html[data-folded] #top-row #navbar-wrapper::before {
+    transition-delay:70ms,70ms,70ms,70ms,0s,0s;
+    width:var(--dock-width);height:3.25rem;transform:translate(var(--dock-x),1rem);
+    border-radius:2rem;
+  }
+  html[data-folded] #top-row #navbar .bar {pointer-events:none}
+  html[data-folded] #top-row #navbar .brand img {
+    transition-delay:70ms,70ms,70ms,0s;
+    translate:calc(var(--dock-x) - 12px) calc(1rem + (3.25rem - 4.5rem) / 2);
+    scale:.88;border-radius:50%;
+  }
+  html[data-folded] #top-row #navbar :where(.brand span,nav,.tools) {
+    opacity:0;translate:-14px 0;transition:opacity .09s,translate .15s;
+  }
+  html[data-folded] #top-row #nav-dock {
+    pointer-events:auto;visibility:visible;opacity:1;
+    transition:opacity .14s .34s,background-color .22s,color .18s,box-shadow .22s;
+  }
+  html[data-folded] :is(#sidebar-sticky,#toc-wrapper) { top:5.25rem }
+  @media(max-width:1439px) {
+    #top-row {--dock-width:4.8rem}
+    #top-row #nav-dock {font-size:0;padding-right:.65rem}
+  }
+  @media(prefers-reduced-motion:reduce) {
+    #top-row #navbar-wrapper::before,#top-row #nav-dock,#top-row #navbar :is(.brand span,.brand img,nav,.tools) {transition:none!important}
+  }
+}
+@media(max-width:767px) {
+  html[data-scrolled] #top-row #navbar .bar {
+    background:color-mix(in srgb,var(--card-bg) 80%,transparent)!important;
+    backdrop-filter:blur(22px) saturate(130%);box-shadow:0 5px 20px #10234120;
+  }
+}
+
+@media(min-width:768px) {
+  /* Bridge the distance from the collapsed pill to the left edge of the bar. */
+  html[data-nav-preview] #navbar-wrapper::after {
+    content:"";position:absolute;left:var(--dock-x);right:100%;top:0;height:4.5rem;pointer-events:auto;
+  }
+  html[data-nav-preview] #top-row #nav-dock {
+    visibility:visible;pointer-events:auto;opacity:0;
+    width:min(var(--dock-width),max(0px,calc(-1 * var(--dock-x))));
+  }
+}

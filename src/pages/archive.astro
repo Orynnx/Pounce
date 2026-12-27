@@ -1,0 +1,24 @@
+---
+import { url } from "../utils/url-utils";
+import { getImage } from "astro:assets";
+import path from "node:path";
+import ArchivePanel from "@components/navigation/ArchivePanel.svelte";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { getSortedPosts } from "../utils/content-utils";
+
+const files = import.meta.glob<ImageMetadata>("../content/posts/**/*.{jpg,jpeg,png,gif,webp,avif,svg}", { import: "default" });
+const posts = await getSortedPosts();
+const sortedPosts = await Promise.all(posts.map(async ({slug, id, data}) => {
+    const { title, tags, category, published, description, image } = data;
+    const file = files[path.posix.join("../content/posts", path.posix.dirname(id), image)];
+    const cover = !image ? "" : image.startsWith("/") ? url(image)
+        : /^(https?:|data:)/.test(image) ? image
+        : file ? (await getImage({src: await file(), width: 480, format:"webp"})).src : "";
+    return {slug, title, tags, category, published, description, cover};
+}));
+---
+<MainGridLayout title={i18n(I18nKey.archive)}>
+    <ArchivePanel {sortedPosts} client:only="svelte" />
+</MainGridLayout>

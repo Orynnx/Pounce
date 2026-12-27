@@ -1,0 +1,32 @@
+---
+
+import { getTagList } from "../../utils/content-utils";
+import { getTagUrl } from "../../utils/url-utils";
+
+import WidgetLayout from "./WidgetLayout.astro";
+
+const tags = await getTagList();
+
+const COLLAPSED_HEIGHT = "7.5rem";
+
+const isCollapsed = tags.length > 5;
+
+interface Props {
+	class?: string;
+	style?: string;
+}
+const className = Astro.props.class;
+const style = Astro.props.style;
+---
+{tags.length > 0 && <WidgetLayout name="按主题浏览" id="tags" isCollapsed={isCollapsed} collapsedHeight={COLLAPSED_HEIGHT} class={className} style={style}>
+    {tags.map(t => (
+        <a href={getTagUrl(t.name)} class="topic-row text-[var(--ink)]">
+            <span>{t.name}</span><small>{t.count} 篇</small>
+        </a>
+    ))}
+</WidgetLayout>}
+<style>
+    .topic-row {display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.55rem .5rem;overflow-wrap:anywhere}
+    small {opacity:.75;white-space:nowrap}
+    .topic-row:is(:hover,:focus-visible,[aria-current]) {color:var(--btn-content);background:var(--btn-regular-bg);border-radius:var(--radius-small)}
+</style>

@@ -1,0 +1,29 @@
+---
+import I18nKey from "../../i18n/i18nKey";
+import { i18n } from "../../i18n/translation";
+import { formatDateToYYYYMMDD } from "../../utils/date-utils";
+import { getCategoryUrl } from "../../utils/url-utils";
+
+interface Props {
+    published: Date;
+    updated?: Date;
+    category: string | null;
+    words: number;
+    minutes: number;
+}
+const { published, updated, category, words, minutes } = Astro.props;
+---
+<div class="entry-meta">
+    <a href={getCategoryUrl(category)}>{category || i18n(I18nKey.uncategorized)}</a>
+    <time datetime={published.toISOString()} title={updated && updated > published ? "更新于 " + formatDateToYYYYMMDD(updated) : undefined}>{formatDateToYYYYMMDD(published)}</time>
+    <span>{words} {i18n(words === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}</span>
+    <span>{minutes} {i18n(minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}</span>
+</div>
+<style>
+    .entry-meta { display:flex; flex-wrap:wrap; align-items:center; font-size:.875rem; gap:.25rem .85rem; font-variant-numeric:tabular-nums; }
+    a { position:relative; z-index:2; font-weight:700; color:var(--btn-content); overflow-wrap:anywhere; }
+    a:hover { text-decoration:underline; }
+    time,span { color:var(--secondary-text); white-space:nowrap; }
+    span:last-child::before { content:"·"; margin-right:.85rem; }
+    time { margin-right:auto; }
+</style>

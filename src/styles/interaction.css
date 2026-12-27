@@ -1,0 +1,46 @@
+/* The navbar persists across page changes. Keep its feedback in the shared layout. */
+@media (min-width:769px) and (hover:hover) and (prefers-reduced-motion:no-preference) {
+ body {
+    --snap:cubic-bezier(.2,.75,.25,1);
+    & #sidebar #tags .btn-regular {transition:transform .2s var(--snap),background-color .2s,color .2s;}
+    & #sidebar #tags .btn-regular:is(:hover,:focus-visible) {transform:translateY(-2px); background:var(--btn-regular-bg-hover);}
+    & #sidebar #categories button:is(:hover,:focus-visible) {color:var(--btn-content); background:var(--btn-plain-bg-hover);}
+    & #sidebar #categories button:is(:hover,:focus-visible) .transition {transform:scale(1.08);}
+ }
+}
+
+@media(min-width:768px) {
+  #top-row {
+    --nav-hover:var(--selected-surface);
+  }
+  @media (min-width:1024px) and (max-width:1120px) {
+    body:has(reader-tools) #top-row #navbar .bar nav .nav-link {padding-inline:7px}
+  }
+  #top-row #navbar .brand {padding:4px 10px 4px 4px;margin-left:-4px;border-radius:var(--radius-medium)}
+  #top-row #navbar .bar, #top-row #navbar .bar nav {column-gap:10px}
+  #top-row #navbar .nav-link {padding-inline:clamp(6px,calc(1.35vw - 4px),1.1rem);height:44px;border-radius:var(--radius-small)}
+  #top-row #navbar :is(.tools > .btn-plain,#scheme-switch) {width:40px;height:40px;margin-inline:2px;border-radius:var(--radius-small)}
+  #top-row #navbar .tools .btn-plain.scale-animation::before {content:none}
+  #top-row #navbar #search-bar {height:40px;margin-inline:4px;border-radius:var(--radius-small)}
+  #top-row #navbar :is(.brand,.nav-link,.tools .btn-plain,#search-bar) {
+    transition:background-color .16s ease,color .16s ease;
+  }
+  #top-row #navbar :is(.brand,.nav-link,.tools .btn-plain):is(:hover,:focus-visible),
+  #top-row #navbar .nav-link[aria-current],
+  #top-row #navbar .nav-item[data-open] .nav-link,
+  #top-row #navbar .tools .btn-plain[aria-expanded=true],
+  #top-row #navbar #search-bar:is(:hover,:focus-within),
+  #top-row #navbar .subnav a:is(:hover,:focus-visible),
+  #top-row #nav-dock:is(:hover,:focus-visible) {
+    background-color:var(--nav-hover);
+    color:var(--btn-content);
+  }
+}
+
+@media(min-width:768px) {
+  #display-setting,#search-panel,#light-dark-panel .card-base {border-radius:var(--radius-large)}
+  #light-dark-panel {top:100%;width:max-content;min-width:10rem;max-width:calc(100vw - 2rem)}
+  #light-dark-panel button {border-radius:var(--radius-medium);height:40px}
+  #light-dark-panel button svg {flex-shrink:0}
+  .home .ticker button,.home .controls button,.home .sky-switch {border-radius:var(--radius-small)}
+}

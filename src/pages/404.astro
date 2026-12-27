@@ -1,0 +1,33 @@
+---
+import { Image } from "astro:assets";
+import { notFound } from "../config";
+import MainGridLayout from "../layouts/MainGridLayout.astro";
+import { url } from "../utils/url-utils";
+---
+<MainGridLayout title="页面未找到">
+    <section class="lost text-90">
+        <div class="scene">
+            <a data-no-swup class="code" href={url("/errors/418.html")} aria-label="茶歇">404</a>
+            {notFound.art && <Image src={notFound.art} alt="" width={920} quality={90} format="webp" loading="eager" />}
+        </div>
+        <h1><span class="sr-only">404 · </span>{notFound.message}</h1>
+        <a href={url("/")}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+            返回首页
+        </a>
+    </section>
+</MainGridLayout>
+<style>
+    :global(#main-grid:has(.lost) #sidebar) {display:none}
+    :global(#main-grid:has(.lost) main) {grid-column:1/-1; min-width:0}
+    .lost {min-height:calc(100svh - 16rem);display:flex;align-items:center;justify-content:center;flex-direction:column;padding:2rem 1rem;text-align:center}
+    .scene {width:min(100%, 36rem, 65svh);container-type:inline-size}
+    .code {display:block;text-decoration:none;font-size:46cqw;font-weight:800;line-height:.8;letter-spacing:-.075em;padding-right:.075em;color:var(--btn-content)}
+    .scene img {position:relative;width:65%;margin:-12% auto 0;display:block}
+    h1 {font-size:clamp(1.35rem,2.2vw,2rem);font-weight:800;margin:1.25rem 0;letter-spacing:-.035em;text-wrap:balance}
+    .lost > a {display:inline-flex;align-items:center;gap:.6rem;background:var(--solid-action);color:white;padding:.86rem 1.6rem;border-radius:var(--radius-medium);font-weight:700}
+    @media(prefers-reduced-motion:no-preference) {
+        a svg {transition:transform .22s ease}
+        a:is(:hover,:focus-visible) svg {transform:translateX(-4px)}
+    }
+</style>

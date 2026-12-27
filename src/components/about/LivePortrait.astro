@@ -1,0 +1,55 @@
+---
+import { url } from "../../utils/url-utils";
+interface Props {
+    model: string;
+    poster: string;
+    name: string;
+}
+const {model,poster,name} = Astro.props;
+---
+<live-portrait data-src={url(model)} role="img" aria-label={name}>
+    <img src={url(poster)} alt="" draggable="false" fetchpriority="high" />
+    <canvas width="360" height="280" aria-hidden="true"></canvas>
+</live-portrait>
+
+<script>
+class LivePortrait extends HTMLElement {
+    private session?: AbortController;
+    async connectedCallback() {
+        this.session?.abort();
+        const session = this.session = new AbortController();
+        const {signal} = session;
+        const canvas = this.querySelector("canvas")!;
+        const name = this.getAttribute("aria-label");
+        try {
+            const {mountAvatar} = await import("../../utils/avatar-runtime.js");
+            if (signal.aborted) return;
+            await mountAvatar(canvas,this.dataset.src!,signal);
+            if (signal.aborted) return;
+            this.setAttribute("data-ready","");
+            this.setAttribute("aria-label",name+" 的互动头像，可以移动指针或拖动脸颊");
+            signal.addEventListener("abort",()=>{
+                this.removeAttribute("data-ready");
+                this.setAttribute("aria-label",name!);
+            },{once:true});
+        } catch (error) {
+            if (signal.aborted) return;
+            session.abort();
+            console.warn("互动头像加载失败，保留静态头像",error);
+        }
+    }
+    disconnectedCallback() {
+        this.session?.abort();
+    }
+}
+if (!customElements.get("live-portrait")) customElements.define("live-portrait",LivePortrait);
+</script>
+
+<style>
+    live-portrait {display:block;width:100%;height:100%;user-select:none;position:relative}
+    img,canvas {display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+    img {pointer-events:none;object-fit:contain;transform:scale(.954)}
+    canvas {visibility:hidden;pointer-events:none}
+    [data-ready] canvas {visibility:visible;pointer-events:auto}
+    [data-ready] img {visibility:hidden}
+</style>

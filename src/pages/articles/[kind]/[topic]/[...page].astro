@@ -1,0 +1,47 @@
+---
+import type { GetStaticPaths } from "astro";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import PostPage from "@components/article/PostPage.astro";
+import Pagination from "@components/control/Pagination.astro";
+import { PAGE_SIZE } from "../../../../constants/constants";
+import { getSortedPosts } from "@utils/content-utils";
+import { categoryName, topicKey, url } from "@utils/url-utils";
+
+export const getStaticPaths = (async ({ paginate }) => {
+    const posts = await getSortedPosts();
+    const groups = new Map<string, {kind:string; name:string; entries:typeof posts}>();
+    for (const post of posts) {
+        const add = (kind:string, name:string) => {
+            const key = kind + "/" + name;
+            if (!groups.has(key)) groups.set(key, {kind, name, entries:[]});
+            groups.get(key)!.entries.push(post);
+        };
+        add("category", categoryName(post.data.category));
+        for (const tag of new Set(post.data.tags)) add("topic", tag);
+    }
+    return [...groups.values()].filter(g => g.kind === "category" || g.entries.length > 1).flatMap(({kind, name, entries}) =>
+        paginate(entries, {
+            pageSize:PAGE_SIZE, params:{kind, topic:topicKey(name)}, props:{name},
+        })
+    );
+}) satisfies GetStaticPaths;
+
+const { page, name } = Astro.props;
+const base = `/articles/${Astro.params.kind}/${Astro.params.topic}/`;
+---
+<MainGridLayout title={name}>
+    <header class="collection-title text-black/85 dark:text-white/90">
+        <h1>{name}</h1>
+        <span>{page.total} 篇{Astro.params.kind === "topic" ? "相关文章" : "文章"}</span>
+        <a href={url("/articles/")}>全部文章 →</a>
+    </header>
+    <PostPage page={page} />
+    {page.lastPage > 1 && <Pagination page={page} base={base} class="mx-auto" />}
+</MainGridLayout>
+<style>
+    .collection-title {display:flex;align-items:baseline;gap:.8rem;flex-wrap:wrap;margin:.5rem .4rem 1.25rem}
+    h1 {font-size:1.75rem;font-weight:800;overflow-wrap:anywhere}
+    span {opacity:.75;font-size:.94rem}
+    a {margin-left:auto;color:var(--btn-content);font-weight:600}
+    a:hover {text-decoration:underline}
+</style>

@@ -1,0 +1,35 @@
+/* Static surfaces have a contact shadow and a wider falloff. */
+:root {
+  --surface-depth:0 2px 4px #1226440a,0 7px 17px -6px #12264426;
+  --contact:#1226440a;
+  --ambient:#12264415;
+  --lift:#12264421;
+}
+html.dark {
+  --surface-depth:0 2px 4px #0002,0 8px 18px -6px #0006,0 0 0 1px #ffffff09;
+  --contact:#0002;
+  --ambient:#0003;
+  --lift:#0005;
+}
+.home > .ticker,.home > .cover:not(:has(+ .ticker)),
+.about-me :is(.tile,.lake),#main-grid .card-base:not(.float-panel),
+#toc-inner-wrapper:has(table-of-contents) {
+  box-shadow:var(--surface-depth);
+}
+/* Follow the actual silhouette of both the shrinking cover and its arrow.
+   A box-shadow here would leave an empty rectangular shadow in the gap. */
+.home .cards article,.home .columns .feature,.entry {
+  --cast:drop-shadow(0 1px 2px var(--contact)) drop-shadow(0 4px 6px var(--ambient));
+  filter:var(--cast);
+}
+@media (hover:hover) {
+  .home :is(.cards article,.feature):has(.book:is(:hover,:focus-visible)),
+  .entry:has(.title:is(:hover,:focus-visible)) {
+    --cast:drop-shadow(0 2px 2px var(--contact)) drop-shadow(0 6px 8px var(--lift));
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .home .cards article,.home .columns .feature,.entry {
+    transition:filter .22s ease,background-color .2s;
+  }
+}

@@ -1,0 +1,166 @@
+---
+import { Icon } from "astro-icon/components";
+import Actions from "./ReadActions.astro";
+const { standalone } = Astro.props;
+---
+<reader-tools class="text-90">
+    {standalone && <Actions/>}
+    <div id="read-panel" popover="auto" aria-label="阅读设置" class="text-90">
+        <header><strong>阅读设置</strong><button type="button" data-reset>恢复默认</button></header>
+        <label for="reader-size">字号 <output></output></label>
+        <div class="size-row">
+            <button type="button" data-step="-1" aria-label="缩小字号">A−</button>
+            <input id="reader-size" type="range" min="16" max="26" step="1"/>
+            <button type="button" data-step="1" aria-label="放大字号">A+</button>
+        </div>
+        {["正文宽度","行间距"].map((label,i)=><fieldset>
+            <legend>{label}</legend>
+            <div>{(i?["紧密","标准","舒展"]:["紧凑","标准","宽松"]).map((name,n)=>
+                <button type="button" data-option={i?"leading":"width"} value={n}>{name}</button>)}</div>
+        </fieldset>)}
+    </div>
+    <div class="chapter-mark" aria-hidden="true"></div>
+    <button type="button" class="read-top" aria-label="回到顶部" title="回到顶部">
+        <Icon name="material-symbols:vertical-align-top-rounded"/>
+    </button>
+    <button type="button" class="leave-reader">退出沉浸 <kbd>Esc</kbd></button>
+</reader-tools>
+<script>
+class ReaderTools extends HTMLElement {
+    controller = new AbortController();
+    connectedCallback() {
+        const {signal} = this.controller = new AbortController();
+        const body = document.body;
+        const article = document.querySelector<HTMLElement>("#post-container")!;
+        const content = article.querySelector<HTMLElement>(".markdown-content")!;
+        const panel = this.querySelector<HTMLElement>("#read-panel")!;
+        const slider = this.querySelector("input")!;
+        const top = this.querySelector<HTMLButtonElement>(".read-top")!;
+        const exit = this.querySelector<HTMLButtonElement>(".leave-reader")!;
+        const key = "reading:v2";
+        const defaults = {size:0,width:1,leading:1};
+        let prefs = {...defaults};
+        try { Object.assign(prefs,JSON.parse(localStorage.getItem(key)||"{}")); } catch {}
+        const dock = document.querySelector("#nav-dock span")!;
+        dock.textContent = article.querySelector("h1")!.textContent!.trim();
+
+        const cover = article.querySelector<HTMLImageElement>("#post-cover img");
+        const tint = () => {
+            if (signal.aborted || !cover?.naturalWidth) return;
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = 1;
+            const ctx = canvas.getContext("2d",{willReadFrequently:true});
+            if (!ctx) return;
+            try {
+                ctx.imageSmoothingQuality = "high";
+                ctx.drawImage(cover,0,0,1,1);
+                const [r,g,b] = ctx.getImageData(0,0,1,1).data;
+                body.style.setProperty("--cover-tone", "rgb("+[r,g,b].join(" ")+")");
+            } catch { /* Cross-origin cover uses the theme tint. */ }
+        };
+        const scheduleTint = () => {
+            if ("requestIdleCallback" in window) requestIdleCallback(tint, {timeout:1000});
+            else setTimeout(tint, 0);
+        };
+        const prepareTint = () => {
+            if (cover?.complete) scheduleTint();
+            else cover?.addEventListener("load",scheduleTint,{once:true,signal});
+        };
+        prepareTint();
+
+        const position = () => {
+            const trigger = document.querySelector('[popovertarget="read-panel"]');
+            if (!trigger || !panel.matches(":popover-open")) return;
+            const rect = trigger.getBoundingClientRect();
+            panel.style.left = Math.max(12,Math.min(innerWidth-panel.offsetWidth-20,(trigger.closest("#toc-wrapper")?.getBoundingClientRect().right ?? rect.right)-panel.offsetWidth))+"px";
+            panel.style.top = Math.max(12,Math.min(innerHeight-panel.offsetHeight-16,rect.bottom+10))+"px";
+        };
+        panel.addEventListener("toggle",position,{signal});
+        const sync = () => {
+            const size = Math.round(parseFloat(getComputedStyle(content).fontSize));
+            slider.value = String(size);
+            panel.querySelector("output")!.textContent = size+" px";
+            panel.querySelectorAll<HTMLButtonElement>("[data-option]").forEach(b=>{
+                b.setAttribute("aria-pressed",String(prefs[b.dataset.option as "width"|"leading"]===Number(b.value)));
+            });
+        };
+        const apply = () => {
+            article.dataset.measure = String(prefs.width);
+            article.style.setProperty("--leading",String([1.6,1.9,2.2][prefs.leading]));
+            if (prefs.size) article.style.setProperty("--reader-size",prefs.size+"px");
+            else article.style.removeProperty("--reader-size");
+            if (panel.matches(":popover-open")) sync();
+        };
+        panel.addEventListener("beforetoggle",sync,{signal});
+        apply();
+        const preserve = (change:()=>void) => {
+            const y = innerHeight*.34;
+            const anchor = Array.from(content.querySelectorAll("p,li,h2,h3,figure,iframe,pre,video,table"))
+                .find(el=>el.getBoundingClientRect().bottom>y);
+            const before = anchor?.getBoundingClientRect().top;
+            const oldY = scrollY;
+            change();
+            if (anchor && before!==undefined && oldY>100 && before<innerHeight)
+                window.scrollBy({top:anchor.getBoundingClientRect().top-before,behavior:"instant"});
+            position();
+        };
+        const update = () => {
+            preserve(apply);
+            try { localStorage.setItem(key,JSON.stringify(prefs)); } catch {}
+        };
+        slider.addEventListener("input",()=>{prefs.size=slider.valueAsNumber;update()},{signal});
+        let startY = 0;
+        let focusY = 0;
+        let hintTimer = 0;
+        signal.addEventListener("abort",()=>clearTimeout(hintTimer));
+        const immerse = (on:boolean) => {
+            if (panel.matches(":popover-open")) panel.hidePopover();
+            const unchanged = !on && Math.abs(scrollY-focusY)<2;
+            if(on) startY = scrollY;
+            preserve(()=>body.toggleAttribute("data-read-focus",on));
+            if(on) focusY = scrollY;
+            if(unchanged) window.scrollTo({top:startY,behavior:"instant"});
+            clearTimeout(hintTimer);
+            exit.classList.toggle("reveal",on);
+            if(on) hintTimer = window.setTimeout(()=>exit.classList.remove("reveal"),1800);
+            if (!on) document.querySelector<HTMLElement>("[data-immerse]")?.focus({preventScroll:true});
+        };
+        document.addEventListener("click",e=>{
+            const btn = (e.target as Element).closest("button");
+            if (!btn) return;
+            if (btn.hasAttribute("data-immerse")) immerse(true);
+            else if (btn===exit) immerse(false);
+            else if (btn===top) window.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+            else if (panel.contains(btn)) {
+                if (btn.hasAttribute("data-reset")) prefs={...defaults};
+                else if(btn.dataset.step) prefs.size=Math.min(26,Math.max(16,slider.valueAsNumber+Number(btn.dataset.step)));
+                else if(btn.dataset.option) prefs[btn.dataset.option as "width"|"leading"]=Number(btn.value);
+                update();
+            }
+        },{signal});
+        document.addEventListener("keydown",e=>{
+            if(e.key==="Escape" && body.hasAttribute("data-read-focus") && !document.fullscreenElement) immerse(false);
+        },{signal});
+        document.addEventListener("pointermove",e=>{
+            if(body.hasAttribute("data-read-focus")) exit.classList.toggle("reveal",e.clientY<86);
+        },{signal});
+        const progress = () => {
+            const end=content.getBoundingClientRect().bottom+scrollY-innerHeight;
+            top.style.setProperty("--angle",Math.min(1,scrollY/Math.max(1,end))*360+"deg");
+            top.hidden = scrollY < 180;
+            position();
+        };
+        window.addEventListener("scroll",progress,{signal,passive:true});
+        window.addEventListener("resize",()=>{progress();sync();if(innerWidth<1024) body.removeAttribute("data-read-focus")},{signal});
+        requestAnimationFrame(()=>{if(!signal.aborted) progress()});
+    }
+    disconnectedCallback() {
+        this.controller.abort();
+        document.body.removeAttribute("data-read-focus");
+        document.body.style.removeProperty("--cover-tone");
+        const dock=document.querySelector("#nav-dock span");
+        if(dock) dock.textContent="菜单";
+    }
+}
+if(!customElements.get("reader-tools")) customElements.define("reader-tools",ReaderTools);
+</script>

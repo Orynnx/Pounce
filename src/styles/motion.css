@@ -1,0 +1,75 @@
+/* 保留真实卡片和正文的排版。转场期间只做一次入场。 */
+main:is(.route-arrived,.turn-arrived) .onload-animation {
+    opacity:1;
+    animation:none !important;
+}
+/* 直接访问文章也不分批淡入封面和正文。 */
+main:has(#post-container) .onload-animation {
+    opacity:1;
+    animation:none !important;
+}
+
+/* 施工标记独立于卡片的圆角裁剪和既有 Hover。 */
+[data-drafting],[data-draft-shell] {opacity:0 !important;transition:none !important}
+html[data-swarm-boot] #main-grid {visibility:hidden}
+main.turn-arrived .about-me :is(.portrait,.badges span,.spread,.projects.arrived),
+main.turn-arrived .about-me > h1 {animation:none !important}
+.swarm-stage {
+    position:absolute; top:0; left:0; width:100%; height:100%;
+    overflow-x:clip; overflow-y:visible; z-index:46; pointer-events:none; user-select:none;
+}
+.swarm-job,.swarm-job > div,.draft-box i,.draft-mouse b {position:absolute}
+.swarm-job {opacity:0}
+.swarm-job > div {top:0;left:0}
+.draft-box,.draft-lines,.draft-palette,.draft-click,.draft-caret {opacity:0}
+.draft-box {inset:0;transform-origin:0 0;border:1.5px solid currentColor;background:color-mix(in srgb,currentColor 4%,transparent)}
+.draft-box i {width:7px;height:7px;background:white;border:1px solid currentColor;translate:-50% -50%}
+.draft-box i:nth-child(2),.draft-box i:nth-child(3) {left:100%}
+.draft-box i:nth-child(3),.draft-box i:nth-child(4) {top:100%}
+.swarm-job .draft-size,.draft-mouse b {
+    white-space:nowrap;background:currentColor;border-radius:5px;line-height:1.25;
+    font-size:12px;font-weight:650;-webkit-text-fill-color:white;
+}
+.swarm-job .draft-size {top:calc(100% + 3px);left:50%;translate:-50% 0;padding:2px 6px;font-variant-numeric:tabular-nums}
+.swarm-crew {position:fixed;inset:0;overflow:hidden;pointer-events:none;opacity:0;z-index:1}
+.swarm-crew .draft-mouse {position:absolute;left:0;top:0;will-change:transform}
+.swarm-crew .draft-mouse svg {overflow:visible;transform-origin:2px 2px}
+.swarm-crew .draft-mouse:not(.working) svg {scale:.8}
+.swarm-crew .draft-mouse:not(.working) b {opacity:0}
+.swarm-crew .draft-mouse b {transition:opacity 85ms linear}
+.swarm-job .draft-joint {background:color-mix(in srgb,currentColor 22%,transparent);border-color:currentColor var(--partner,currentColor) var(--partner,currentColor) currentColor}
+.draft-mouse {margin:-2px;filter:drop-shadow(0 2px 4px #081a3d28)}
+.draft-mouse b {position:absolute;top:20px;left:15px;padding:4px 9px;border-top-left-radius:1px}
+.draft-mouse.flip b {left:auto;right:20px;border-radius:5px 1px 5px 5px}
+.draft-lines {inset:0}
+.draft-caret {background:currentColor;width:2px}
+.draft-click {width:26px;height:26px;margin:-13px;border:2px solid;border-radius:50%}
+.draft-palette {display:flex;gap:9px;background:var(--card-bg);box-shadow:0 2px 12px #0002;padding:9px 11px;border-radius:24px;margin:-17px -44px}
+.draft-palette i {width:16px;height:16px;background:var(--solid-action);border-radius:50%}
+.draft-palette i:first-child {background:var(--secondary-text)}
+.draft-palette i:nth-child(2) {outline:1.5px solid;outline-offset:2px}
+.draft-palette i:last-child {background:var(--primary)}
+.copy-tool::after {content:"+";position:absolute;left:12px;top:8px;background:white;text-align:center;width:13px;border-radius:3px;font:700 13px/13px Arial}
+#main-grid:has(main:is(.route-arrived,.turn-arrived)) :is(#sidebar,#sidebar .onload-animation,.footer) {
+    animation:none !important;
+    opacity:1;
+}
+html.is-rendering body:has(.swarm-stage) #toc {transition:none!important;transform:none!important;translate:none!important}
+
+.draft-lines::before,.draft-lines::after {content:"";position:absolute}
+.draft-lines::before {top:0;left:-48px;width:calc(100% + 96px);border-top:1px dashed}
+.draft-lines::after {left:0;top:-40px;height:calc(100% + 80px);border-left:1px dashed}
+
+main.route-arrived .about-me :is(.portrait,.badges span,.spread,.projects.arrived),
+main.route-arrived .about-me > h1 {animation:none !important}
+main.turn-arrived .about-me > h1 {width:fit-content; margin-inline:auto}
+main.turn-arrived .about-me .badges {width:fit-content;max-width:100%}
+main.turn-arrived .about-me .badges:first-child {justify-self:end}
+
+/* Swup 默认的纵向位移会让辅助线和卡片相差一行。 */
+html.is-rendering body:has(.swarm-stage) main.turn-arrived {
+    translate:none !important;
+    transform:none !important;
+    transition:none !important;
+    opacity:1 !important;
+}

@@ -1,0 +1,51 @@
+---
+import { Icon } from "astro-icon/components";
+const {start} = Astro.props;
+---
+{Number.isFinite(Date.parse(start)) && <site-age data-start={start} class="text-75">
+    <button type="button" title="查看计时起点" aria-pressed="false">
+        <Icon name="material-symbols:schedule-rounded" />
+        <span>站点年龄</span><time>{start.slice(0,10)}</time>
+    </button>
+</site-age>}
+<style>
+    site-age {margin:0}
+    button {display:flex;gap:.55rem;align-items:center;font-size:.93rem;min-height:2rem}
+    button:hover,button:focus-visible,svg {color:var(--btn-content)}
+    svg {font-size:1.2rem}
+    time {font-variant-numeric:tabular-nums}
+</style>
+<script>
+class SiteAge extends HTMLElement {
+    timer = 0;
+    observer?: IntersectionObserver;
+    connectedCallback() {
+        const start = Date.parse(this.dataset.start!);
+        const button = this.querySelector("button")!;
+        const caption = button.querySelector("span")!;
+        const time = button.querySelector("time")!;
+        const pad = (v:number)=>String(Math.floor(v)).padStart(2,"0");
+        let visible = false;
+        let date = false;
+        const refresh = () => {
+            clearTimeout(this.timer);
+            const elapsed = Math.max(0,Math.floor((Date.now()-start)/1000));
+            caption.firstChild!.nodeValue = date ? "计时起点" : "站点年龄";
+            time.firstChild!.nodeValue = date ? this.dataset.start!.slice(0,10) :
+                Math.floor(elapsed/86400)+" 天  "+pad(elapsed/3600%24)+":"+pad(elapsed/60%60)+":"+pad(elapsed%60);
+            if (visible && !date) this.timer = window.setTimeout(refresh,1000-Date.now()%1000);
+        };
+        button.onclick=()=>{
+            date=!date;
+            button.setAttribute("aria-pressed",String(date));
+            button.title=date?"查看站点年龄":"查看计时起点";
+            refresh();
+        };
+        this.observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;refresh()});
+        this.observer.observe(this);
+        refresh();
+    }
+    disconnectedCallback(){this.observer?.disconnect();clearTimeout(this.timer)}
+}
+if(!customElements.get("site-age"))customElements.define("site-age",SiteAge);
+</script>

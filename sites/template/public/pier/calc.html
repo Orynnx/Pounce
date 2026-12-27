@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>拍摄间隔计算器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#102d48;color:white;font:16px/1.5 system-ui;padding:22px 6%}label,section{display:flex;align-items:center;justify-content:space-between}input{width:100%;margin:12px 0 18px;accent-color:#ffb461}b,output{font-variant-numeric:tabular-nums}section{padding-top:12px;border-top:1px solid #ffffff40}small{color:#bad8ed}b{font-size:clamp(17px,4vw,26px);display:block;color:#ffca85}p{margin:8px 0;font-size:13px;color:#bad8ed}
+</style>
+<label for="gap">快门间隔 <output id="interval"></output></label><input id="gap" type="range" min="1" max="12" value="10">
+<label for="time">拍摄时长 <output id="minutes"></output></label><input id="time" type="range" min="1" max="60" value="12">
+<section aria-live="polite"><div><small>照片</small><b id="count"></b></div><div><small>片长</small><b id="lengthOut"></b></div><div><small>预计占用</small><b id="size"></b></div></section><p id="space"></p>
+<script>
+function update(){
+ const seconds=time.value*60,n=Math.ceil(seconds/gap.value);
+ interval.value=gap.value+' 秒';minutes.value=time.value+' 分钟';
+ count.textContent=n+' 张';lengthOut.textContent=+(n/24).toFixed(2)+' 秒';
+ size.textContent=(n*.024).toFixed(2)+' GB';
+ space.textContent='24 fps · 单张 24 MB · '+(n*24>32000?'超过 32 GB，换卡吧':'按标称容量计算，32 GB 放得下');
+}
+document.addEventListener('input',update);update()
+</script></html>

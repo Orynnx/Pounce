@@ -1,0 +1,163 @@
+---
+import BackToTop from "@components/control/BackToTop.astro";
+import Footer from "@components/common/Footer.astro";
+import Navbar from "@components/navigation/Navbar.astro";
+import SideBar from "@components/widget/SideBar.astro";
+import type { MarkdownHeading } from "astro";
+import TOC from "../components/widget/TOC.astro";
+import "../styles/scroll-nav.css";
+import "../styles/reader-tools.css";
+import { siteConfig } from "../config";
+import Layout from "./Layout.astro";
+
+interface Props {
+    home?: boolean;
+	title?: string;
+	banner?: string;
+	description?: string;
+	lang?: string;
+	setOGTypeArticle?: boolean;
+	headings?: MarkdownHeading[];
+}
+
+const {
+    home = false,
+	title,
+	banner,
+	description,
+	lang,
+	setOGTypeArticle,
+	headings = [],
+} = Astro.props;
+---
+
+<Layout title={title} banner={banner} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle}>
+
+<!-- Navbar -->
+<slot slot="head" name="head"></slot>
+<div id="top-row" class="z-50 pointer-events-none sticky top-0 max-w-[var(--page-width)] px-0 md:px-4 mx-auto" class:list={[""]}>
+    <div id="navbar-wrapper" class="pointer-events-auto sticky top-0 transition-all">
+        <Navbar></Navbar>
+        <button type="button" id="nav-dock" aria-controls="navbar" aria-expanded="false" aria-label="展开导航菜单">
+            <span>菜单</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 5h16"/><path d="M2 10h16"/><path d="M2 15h11"/></svg>
+        </button>
+    </div>
+</div>
+
+<!-- Main content -->
+<div id="page-body" class="relative w-full z-30 pointer-events-none">
+    <!-- The pointer-events-none here prevent blocking the click event of the TOC -->
+    <div class="relative max-w-[var(--page-width)] mx-auto pointer-events-auto">
+        <div id="main-grid" class="transition duration-700 w-full left-0 right-0 grid grid-cols-[17.5rem_auto] grid-rows-[auto_1fr_auto] lg:grid-rows-[auto]
+    mx-auto gap-4 px-0 md:px-4"
+        >
+            <SideBar class="mb-4 row-start-2 row-end-3 col-span-2 lg:row-start-1 lg:row-end-2 lg:col-span-1 lg:max-w-[17.5rem] onload-animation" headings={headings}></SideBar>
+
+            <main id="swup-container" class:list={["transition-swup-fade col-span-2", home ? "home-main" : "lg:col-span-1 overflow-hidden"]}>
+                <slot name="tools" />
+                <div id="content-wrapper" class="onload-animation">
+                    <!-- the overflow-hidden here prevent long text break the layout-->
+                    <!-- make id different from windows.swup global property -->
+                    <slot></slot>
+                </div>
+            </main>
+
+            <aside id="toc-wrapper" aria-label="文章目录">
+                <div id="toc-inner-wrapper">
+                    <div id="toc" class="transition-swup-fade">
+                        {siteConfig.toc.enable && headings.length > 0 && <TOC headings={headings} />}
+                        <slot name="next-reads" />
+                    </div>
+                </div>
+            </aside>
+            <div class="footer col-span-full onload-animation">
+                <Footer></Footer>
+            </div>
+        </div>
+
+        <BackToTop></BackToTop>
+    </div>
+</div>
+
+</Layout>
+
+
+<style is:global>
+    #top-row { height: 4.5rem; }
+    /* Keep the full document in flow so the sticky navbar can reach the footer. */
+    #page-body { margin-top: 1rem; }
+    body:has(.home-main) #main-grid { padding-inline: 1rem; }
+    @media (min-width:1024px) {
+        #main-grid {column-gap:1.25rem;row-gap:0}
+        #main-grid #sidebar {margin-bottom:0}
+        #main-grid > .footer {grid-column:1/-1;min-width:0}
+        #main-grid > main {min-width:0;overflow:visible}
+        #main-grid #content-wrapper > :last-child {margin-bottom:0}
+        #main-grid #sidebar-sticky {gap:1.25rem}
+        #sidebar > :first-child {margin-bottom:1.25rem}
+        #sidebar-sticky, #main-grid #toc-wrapper {top:5.5rem}
+    }
+    #main-grid:has(.home-main) #sidebar, #main-grid:has(#post-container) #sidebar { display: none; }
+    #main-grid:has(#post-container) { grid-template-columns: minmax(0, 1fr); }
+    #main-grid:has(#post-container) .footer { grid-column: 1; }
+    #main-grid:has(#post-container) main { grid-column: 1; min-width: 0; }
+    #toc-wrapper { display: none; }
+    @media (min-width: 1024px) {
+
+        #main-grid:has(#post-container):has(#toc table-of-contents) {
+            grid-template-columns: minmax(0, 1fr) clamp(16rem, 19vw, 19.5rem);
+            column-gap: 1.25rem;
+        }
+        #toc-wrapper:has(table-of-contents) {
+            display: block;
+            position: sticky;
+            top: 5.5rem;
+            align-self: start;
+            grid-column: 2;
+            grid-row: 1;
+        }
+        #toc-inner-wrapper { max-height: calc(100vh - 7rem); overflow: auto; mask-image: none; }
+        #toc { position: relative; }
+        #toc-inner-wrapper {
+            background:var(--card-bg);
+            border-radius:var(--radius-large);
+            padding: 0 1.15rem 1.15rem;
+            scrollbar-width: thin;
+            scroll-padding-top: 4rem;
+        }
+        #toc .reading-meter {
+            position:sticky;
+            top:0;
+            z-index:2;
+            background:var(--card-bg);
+            padding:1.3rem .6rem 1rem;
+            display:grid;
+            grid-template-columns:1fr auto;
+            align-items:center;
+            gap:.75rem;
+        }
+        .reading-meter > span { inline-size:3em; text-align:right; white-space:nowrap; color:var(--btn-content); font-size:.9rem; font-variant-numeric:tabular-nums; }
+        .reading-meter i { grid-column:1/-1; height:4px; background:var(--toc-badge-bg); border-radius:4px; overflow:hidden; }
+        .reading-meter i::after { content:""; display:block; height:100%; background:var(--primary); transform-origin:left; transform:scaleX(var(--read,0)); }
+        #toc a > div:last-child { color:inherit; }
+        #toc a { color:var(--secondary-text); padding:.6rem; }
+        #toc a.visible, #toc a:hover { color:var(--btn-content); }
+        #toc a.visible { background:var(--selected-surface); }
+        body:has(#post-container):has(#toc table-of-contents) {
+            /* Override the inline width supplied by Layout only for long articles. */
+            --page-width:clamp(76rem,85vw,90.5rem) !important;
+        }
+    }
+    @media (min-width: 1440px) {
+        #post-container .markdown-content.custom-md { font-size:clamp(1.125rem,1.1vw,1.25rem); }
+        #toc a > div:last-child { font-size:.975rem; line-height:1.45; }
+    }
+    @media (max-width: 767px) {
+        body:not(:has(.home-main)) #page-body { margin-top: .5rem; }
+    }
+</style>
+
+<script>
+    import "../utils/scroll-nav";
+</script>

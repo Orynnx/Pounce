@@ -1,0 +1,72 @@
+---
+import { Icon } from "astro-icon/components";
+import { licenseConfig, profileConfig } from "../../config";
+import I18nKey from "../../i18n/i18nKey";
+import { i18n } from "../../i18n/translation";
+import { formatDateToYYYYMMDD } from "../../utils/date-utils";
+import { url } from "../../utils/url-utils";
+import ImageWrapper from "./ImageWrapper.astro";
+
+interface Props { pubDate: Date }
+const date = formatDateToYYYYMMDD(Astro.props.pubDate);
+---
+<footer class="license-container onload-animation text-black/85 dark:text-white/90">
+    <a class="byline" href={url("/about/")}>
+        {profileConfig.avatar && <ImageWrapper src={profileConfig.avatar} class="size-11 rounded-[var(--radius-small)] shrink-0" />}
+        <span>
+            <strong>{profileConfig.name}</strong>
+            <time datetime={date}>{i18n(I18nKey.publishedAt)} {date}</time>
+        </span>
+    </a>
+    <div class="actions">
+        <a class="terms" href={licenseConfig.url} target="_blank" rel="noopener" title={i18n(I18nKey.license)}>
+            <Icon name="fa6-brands:creative-commons" />
+            {licenseConfig.name}
+        </a>
+        <button type="button" data-copy-post>
+            <Icon name="material-symbols:link-rounded" />
+            <span aria-live="polite">复制链接</span>
+        </button>
+    </div>
+</footer>
+
+<style>
+    .license-container, .byline, .actions, .terms, button { display:flex; align-items:center; }
+    .license-container {
+        flex-wrap:wrap; gap:1rem; justify-content:space-between;
+        border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);
+        padding-block:1.25rem .25rem;
+    }
+    .byline { gap:.8rem; line-height:1.4; }
+    .byline strong { font-size:1.08rem; }
+    time { display:block; font-size:.85rem; opacity:.72; margin-top:.1rem; }
+    .actions { flex-wrap:wrap; gap:.5rem 1.4rem; font-weight:600; font-size:.92rem; }
+    .terms, button { gap:.45rem; min-height:2.6rem; }
+    .terms { opacity:.8; }
+    .terms svg { font-size:1.25rem; }
+    button {
+        justify-content:center; background:var(--btn-regular-bg); color:var(--btn-content);
+        border-radius:var(--radius-small); padding-inline:1rem;
+        transition:background-color .18s,color .18s;
+    }
+    button svg { font-size:1.35rem; }
+    button:is(:hover,:focus-visible) { background:var(--btn-regular-bg-hover); }
+    a:is(:hover,:focus-visible) { color:var(--btn-content); opacity:1; }
+</style>
+<script>
+    let reset: number;
+    document.addEventListener("click", async event => {
+        const button = event.target instanceof Element && event.target.closest("[data-copy-post]");
+        if (!button) return;
+        const label = button.querySelector("span")!;
+        const link = location.origin + location.pathname;
+        try {
+            await navigator.clipboard.writeText(link);
+            label.textContent = "已复制";
+            clearTimeout(reset);
+            reset = window.setTimeout(() => { label.textContent = "复制链接"; }, 1600);
+        } catch {
+            window.prompt("复制文章链接", link);
+        }
+    });
+</script>

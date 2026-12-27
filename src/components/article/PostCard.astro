@@ -1,0 +1,107 @@
+---
+import type { CollectionEntry } from "astro:content";
+import path from "node:path";
+
+import I18nKey from "../../i18n/i18nKey";
+import { i18n } from "../../i18n/translation";
+import { getDir, getTagUrl } from "../../utils/url-utils";
+import ImageWrapper from "../misc/ImageWrapper.astro";
+import TurnTile from "../effects/TurnTile.astro";
+import PostMetadata from "./PostMeta.astro";
+
+interface Props {
+	class?: string;
+	entry: CollectionEntry<"posts">;
+	title: string;
+	url: string;
+	published: Date;
+	updated?: Date;
+	tags: string[];
+	category: string | null;
+	image: string;
+	description: string;
+	draft: boolean;
+	style: string;
+}
+const {
+	entry,
+	title,
+	url,
+	published,
+	updated,
+	tags,
+	category,
+	image,
+	description,
+	style,
+} = Astro.props;
+const className = Astro.props.class;
+
+const hasCover = image !== undefined && image !== null && image !== "";
+
+const { remarkPluginFrontmatter: stats } = await entry.render();
+---
+<article class:list={["entry", { illustrated: hasCover }, className]} style={style}>
+    <div class="details">
+        <PostMetadata published={published} updated={updated} category={category}
+            words={stats.words} minutes={stats.minutes} />
+        <h2><a class="title" href={url}>{title}</a></h2>
+        {(description || stats.excerpt) && <p>{description || stats.excerpt}</p>}
+        {tags.length > 0 && <div class="topics">
+            {tags.map(tag => <a href={getTagUrl(tag)}>{tag}</a>)}
+        </div>}
+    </div>
+    {hasCover && <ImageWrapper src={image} basePath={path.join("content/posts/", getDir(entry.id))} alt="" class="preview" />}
+    <TurnTile />
+</article>
+<style>
+    .entry {
+        display:grid; position:relative; isolation:isolate; align-items:stretch;
+        color:var(--ink); background:var(--card-bg); border-radius:var(--radius-large);
+        overflow:hidden; transition:background .2s ease;
+    }
+
+    .illustrated { grid-template-columns:minmax(0,1fr) 31%; }
+    .details { min-width:0; padding:1.5rem 1.8rem; align-self:center; overflow-wrap:anywhere; }
+    h2 { margin-top:.55rem; font-weight:800; line-height:1.35; font-size:clamp(1.3rem,2.1vw,1.65rem); letter-spacing:-.035em; }
+    .title { color:inherit; background:linear-gradient(var(--primary) 0 0) left bottom / 0 2px no-repeat; transition:background-size .28s ease; }
+    .title::after { content:""; position:absolute; inset:0; z-index:1; }
+    .title:is(:hover,:focus-visible) { background-size:100% 2px; }
+    .entry:has(.title:focus-visible) { outline:2px solid var(--btn-content); outline-offset:-3px; }
+    p { font-size:1rem; line-height:1.7; margin-top:.45rem; opacity:.8; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+    .topics { display:flex; gap:.25rem .9rem; flex-wrap:wrap; margin-top:.75rem; }
+    .topics a { position:relative; z-index:2; font-size:.86rem; color:var(--btn-content); }
+    .topics a:hover { text-decoration:underline; }
+    .entry :global(.preview) { min-height:11rem; }
+    .entry :global(.preview img) { position:absolute; inset:0; transition:transform .4s ease-out; }
+    @media(prefers-reduced-motion:no-preference) {
+        .entry:has(.title:hover) :global(.preview img) { transform:scale(1.045); }
+    }
+    @media(min-width:769px) {
+        .entry {background:transparent;border-radius:var(--curve);}
+        .entry:has(.title:focus-visible) {outline-offset:-2px;}
+    }
+    @media(max-width:767px) {
+        .illustrated { grid-template-columns:1fr; }
+        .entry :global(.preview) { grid-row:1; margin:1rem 1rem 0; border-radius:.75rem; min-height:0; aspect-ratio:2.4; }
+        .details { padding:1.25rem; }
+        .topics { display:none; }
+    }
+</style>
+
+<script>
+    // The arrow takes the card's actual height, including after fonts or content change.
+    const sizes = new ResizeObserver(entries => {
+        for (const entry of entries) {
+            (entry.target as HTMLElement).style.setProperty("--card-height", entry.contentRect.height + "px");
+        }
+    });
+    function observeCards() {
+        sizes.disconnect();
+        document.querySelectorAll("article.entry").forEach(card => sizes.observe(card));
+    }
+    observeCards();
+    const bind = () => window.swup.hooks.on("page:view", observeCards);
+    if (window.swup) bind();
+    else document.addEventListener("swup:enable", bind, {once:true});
+</script>

@@ -1,0 +1,8 @@
+---
+import { url } from "../../utils/url-utils";
+const { text } = Astro.props;
+---
+{text.startsWith(":shipit:") ? <><img src={url("shipit.png")} width="20" height="20" alt=":shipit:" />{text.slice(8)}</> : text}
+<style>
+    img { display:inline-block; width:1.28em; height:1.28em; vertical-align:-.25em; object-fit:contain }
+</style>

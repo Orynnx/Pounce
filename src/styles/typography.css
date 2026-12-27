@@ -1,0 +1,35 @@
+@font-face {
+    font-family: "Google Sans";
+    src: url("../assets/fonts/google-sans/google-sans-latin-wght-normal.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+    unicode-range: U+0020-007E;
+}
+
+@font-face {
+    font-family: "Google Sans Digits";
+    src: url("../assets/fonts/google-sans/google-sans-latin-wght-normal.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+    unicode-range: U+0030-0039;
+}
+
+:root {
+    --font-misans: "MiSans VF", "MiSansTC VF", "MiSansLatin VF", "MiSansArabic VF", "MiSansDevanagari VF", "MiSansGurmukhi VF", "MiSansKhmer VF", "MiSansLao VF", "MiSansMyanmar VF", "MiSansThai VF", "MiSansTibetan VF", sans-serif;
+    --font-site: "Google Sans", var(--font-misans);
+}
+
+html, body, button, input, select, textarea {
+    font-family: var(--font-site);
+}
+
+/* Explicit language markup distinguishes shared Latin letters in multilingual text. */
+[lang]:not(:lang(en), :lang(zh), [lang=""]) {
+    --font-site: "Google Sans Digits", var(--font-misans);
+    font-family: var(--font-site);
+}
+
+[lang]:is(:lang(en), :lang(zh)) {
+    --font-site: "Google Sans", var(--font-misans);
+    font-family: var(--font-site);
+}

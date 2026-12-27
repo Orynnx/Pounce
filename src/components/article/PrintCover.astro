@@ -1,0 +1,62 @@
+---
+interface Props {
+    slug: string;
+    title: string;
+    category?: string | null;
+    placement?: "thumb" | "photo";
+}
+const { slug, title, category, placement = "thumb" } = Astro.props;
+// Stable across rebuilds and changes to the article order.
+const seed = Array.from([slug, title, category].join("|")).reduce(
+    (n, c) => (Math.imul(n, 31) + c.codePointAt(0)!) >>> 0, 17,
+);
+const motif = seed % 5;
+const tilt = (seed >>> 8) % 48 - 24;
+const count = 12 + (seed >>> 16) % 8;
+const series = Array.from({length:count}, (_,i) => i);
+const colors = [
+    ["#173467","#8abaff","#ffca38","#fffbec"],
+    ["#113e36","#59d7aa","#ff9061","#fff6d9"],
+    ["#3d276e","#b19bfa","#ff8663","#fff2cf"],
+    ["#782d2c","#ff876b","#ffdb61","#fff3e4"],
+    ["#162738","#55c7e5","#ffe564","#f2f7ef"],
+][(seed >>> 12) % 5];
+const [ink, tone, accent, paper] = colors;
+---
+<div class:list={[placement, "print-cover"]} aria-hidden="true" data-motif={motif}>
+    <svg viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice">
+        <rect width="480" height="320" fill={motif % 2 ? ink : paper}/>
+        <g transform={`rotate(${tilt} 240 160)`}>
+            {motif === 0 && <>
+                <circle cx="276" cy="135" r="115" fill={tone}/>
+                <circle cx="170" cy="204" r="67" fill={accent}/>
+                {series.map(i => <ellipse cx={200+i*6} cy={150+i*2} rx="116" ry="55" transform={`rotate(${i*5-68} 240 160)`} fill="none" stroke={ink} stroke-width="3"/>)}
+            </>}
+            {motif === 1 && <>
+                <circle cx="277" cy="104" r="64" fill={accent}/>
+                {series.map(i => <path d={`M-80 ${98+i*13} Q90 ${-55+i*12} 215 ${145+i*9} T550 ${86+i*14}`} stroke={i%5===0?paper:tone} fill="none" stroke-width="5"/>)}
+            </>}
+            {motif === 2 && <>
+                <path d="M-90 300 225 -15 550 310V500H-90Z" fill={tone}/>
+                <circle cx="266" cy="127" r="88" fill={accent}/>
+                {series.map(i => <path d={`M${i*24-140} 380 l270 -270 v125 l-270 270Z`} fill={ink} stroke={paper} stroke-width="3"/>)}
+            </>}
+            {motif === 3 && <>
+                {series.map(i => <rect x="226" y="14" width="28" height="121" rx="14" fill={i%3===0?paper:tone} transform={`rotate(${360*i/count} 240 160)`}/>)}
+                <circle cx="240" cy="160" r="46" fill={accent}/>
+            </>}
+            {motif === 4 && <>
+                <circle cx="302" cy="140" r="117" fill={accent}/>
+                {series.map(i => <path d={`M${60+i*9} 410 V172 a102 102 0 0 1 204 0 V410`} stroke={i%4===0?tone:ink} fill="none" stroke-width="6"/>)}
+            </>}
+        </g>
+    </svg>
+</div>
+<style>
+    .print-cover { position:relative; overflow:hidden; }
+    svg { position:absolute; inset:0; width:100%; height:100%; }
+    @media (prefers-reduced-motion:no-preference) {
+        svg { transition:transform .55s cubic-bezier(.2,.75,.25,1); }
+        :global(.book:is(:hover,:focus-visible)) svg { transform:scale(1.06); }
+    }
+</style>

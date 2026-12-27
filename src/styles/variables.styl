@@ -1,0 +1,143 @@
+/* utils */
+white(a)
+  rgba(255, 255, 255, a)
+
+black(a)
+  rgba(0, 0, 0, a)
+
+rainbow-light = linear-gradient(to right, oklch(0.80 0.10 0), oklch(0.80 0.10 30), oklch(0.80 0.10 60), oklch(0.80 0.10 90), oklch(0.80 0.10 120), oklch(0.80 0.10 150), oklch(0.80 0.10 180), oklch(0.80 0.10 210), oklch(0.80 0.10 240), oklch(0.80 0.10 270), oklch(0.80 0.10 300), oklch(0.80 0.10 330), oklch(0.80 0.10 360))
+rainbow-dark = linear-gradient(to right, oklch(0.70 0.10 0), oklch(0.70 0.10 30), oklch(0.70 0.10 60), oklch(0.70 0.10 90), oklch(0.70 0.10 120), oklch(0.70 0.10 150), oklch(0.70 0.10 180), oklch(0.70 0.10 210), oklch(0.70 0.10 240), oklch(0.70 0.10 270), oklch(0.70 0.10 300), oklch(0.70 0.10 330), oklch(0.70 0.10 360))
+
+:root
+  --content-delay 150ms
+  --radius-large 10px
+  --radius-small 6px
+  --radius-medium 12px
+  --radius-detail 6px
+  --radius-compact 8px
+
+@media (min-width: 768px)
+  :root
+    --radius-large 24px
+    --radius-medium 16px
+    --radius-small 12px
+    --radius-compact 9px
+
+/* An util to define variables that vary with light and dark mode */
+define(vars)
+  :root
+    for key, value in vars
+      {key}: value[0]
+  :root.dark
+    for key, value in vars
+      if length(value) > 1
+        {key}: value[1]
+
+define({
+  --primary: oklch(0.62 0.13 var(--ui-hue)) oklch(0.76 0.12 var(--ui-hue))
+  --ink: oklch(30% .046 var(--ui-hue)) oklch(95% .018 var(--ui-hue))
+  --mist: oklch(91% .039 var(--ui-hue)) oklch(31% .037 var(--ui-hue))
+  --deep: oklch(38% .068 var(--ui-hue)) oklch(27% .048 var(--ui-hue))
+  --paper: var(--card-bg)
+  --secondary-text: unquote('color-mix(in srgb,var(--ink) 76%,var(--card-bg))')
+  --selected-surface: unquote('color-mix(in srgb,var(--btn-content) 15%,transparent)')
+  --signature-color: var(--btn-content)
+  --solid-action: oklch(46% .12 var(--ui-hue))
+  --art-tone: oklch(45% .11 var(--ui-hue)) oklch(79% .12 var(--ui-hue))
+  --page-bg: oklch(97.5% .009 var(--ui-hue)) oklch(19% .013 var(--ui-hue))
+  --card-bg: white oklch(0.23 0.015 var(--ui-hue))
+
+  --btn-content: oklch(44% .11 var(--ui-hue)) oklch(81% .09 var(--ui-hue))
+
+  --btn-regular-bg: oklch(0.95 0.025 var(--ui-hue)) oklch(0.33 0.035 var(--ui-hue))
+  --btn-regular-bg-hover: oklch(0.9 0.05 var(--ui-hue)) oklch(0.38 0.04 var(--ui-hue))
+  --btn-regular-bg-active: oklch(0.85 0.08 var(--ui-hue)) oklch(0.43 0.045 var(--ui-hue))
+
+  --btn-plain-bg-hover: oklch(0.95 0.025 var(--ui-hue)) oklch(0.30 0.035 var(--ui-hue))
+  --btn-plain-bg-active: oklch(0.98 0.01 var(--ui-hue)) oklch(0.27 0.025 var(--ui-hue))
+
+  --btn-card-bg-hover: oklch(0.98 0.005 var(--ui-hue)) oklch(0.3 0.03 var(--ui-hue))
+  --btn-card-bg-active: oklch(0.9 0.03 var(--ui-hue)) oklch(0.35 0.035 var(--ui-hue))
+
+  --enter-btn-bg: var(--btn-regular-bg)
+  --enter-btn-bg-hover: var(--btn-regular-bg-hover)
+  --enter-btn-bg-active: var(--btn-regular-bg-active)
+
+  --deep-text: oklch(0.25 0.02 var(--ui-hue))
+
+  --title-active: var(--btn-content)
+
+  --line-divider: black(0.08) white(0.08)
+
+  --line-color: black(0.1) white(0.1)
+  --meta-divider: black(0.2) white(0.2)
+
+  --inline-code-bg: var(--btn-regular-bg)
+  --inline-code-color: var(--btn-content)
+  --selection-bg: oklch(0.90 0.05 var(--ui-hue)) oklch(0.40 0.08 var(--ui-hue))
+  --codeblock-selection: oklch(0.40 0.08 var(--ui-hue))
+  --codeblock-bg: oklch(0.17 0.015 var(--ui-hue)) oklch(0.17 0.015 var(--ui-hue))
+  --codeblock-topbar-bg: oklch(0.3 0.02 var(--ui-hue)) oklch(0.12 0.015 var(--ui-hue))
+
+  --license-block-bg: black(0.03) var(--codeblock-bg)
+
+  --link-underline: oklch(0.93 0.04 var(--ui-hue)) oklch(0.40 0.08 var(--ui-hue))
+  --link-hover: oklch(0.95 0.025 var(--ui-hue)) oklch(0.40 0.08 var(--ui-hue))
+  --link-active: oklch(0.90 0.05 var(--ui-hue)) oklch(0.35 0.07 var(--ui-hue))
+
+  --float-panel-bg: white oklch(0.19 0.015 var(--ui-hue))
+
+  --scrollbar-bg-light: black(0.4)
+  --scrollbar-bg-hover-light: black(0.5)
+  --scrollbar-bg-active-light: black(0.6)
+
+  --scrollbar-bg-dark: white(0.4)
+  --scrollbar-bg-hover-dark: white(0.5)
+  --scrollbar-bg-active-dark: white(0.6)
+
+  --scrollbar-bg: var(--scrollbar-bg-light) var(--scrollbar-bg-dark)
+  --scrollbar-bg-hover: var(--scrollbar-bg-hover-light) var(--scrollbar-bg-hover-dark)
+  --scrollbar-bg-active: var(--scrollbar-bg-active-light) var(--scrollbar-bg-active-dark)
+
+  --color-selection-bar: rainbow-light rainbow-dark
+
+  --display-light-icon: 1 0
+  --display-dark-icon: 0 1
+
+  --admonitions-color-tip: oklch(0.7 0.14 180) oklch(0.75 0.14 180)
+  --admonitions-color-note: oklch(0.7 0.14 250) oklch(0.75 0.14 250)
+  --admonitions-color-important: oklch(0.7 0.14 310) oklch(0.75 0.14 310)
+  --admonitions-color-warning: oklch(0.7 0.14 60) oklch(0.75 0.14 60)
+  --admonitions-color-caution: oklch(0.6 0.2 25) oklch(0.65 0.2 25)
+
+  --toc-badge-bg: oklch(0.89 0.050 var(--ui-hue)) var(--btn-regular-bg)
+  --toc-btn-hover: oklch(0.926 0.015 var(--ui-hue)) oklch(0.22 0.02 var(--ui-hue))
+  --toc-btn-active: oklch(0.90 0.015 var(--ui-hue)) oklch(0.25 0.02 var(--ui-hue))
+  --toc-width: calc((100vw - var(--page-width)) / 2 - 1rem)
+  --toc-item-active: oklch(0.70 0.13 var(--ui-hue)) oklch(0.35 0.07 var(--ui-hue))
+})
+
+
+// 228 identifies the original sea-salt swatch. Other colors use their actual hue,
+// including a different default configured by a template author.
+:root
+  --ui-hue: var(--hue)
+:root:not([data-tinted])
+  --ui-hue: 256
+  --page-bg: #f6f8fb
+  --ink: #203350
+  --mist: #dce8f6
+  --deep: #2c4466
+  --signature-color: #517fbd
+  --primary: #517fbd
+  --btn-content: #31568a
+  --solid-action: #355b91
+:root.dark:not([data-tinted])
+  --page-bg: #202226
+  --ink: #edf4ff
+  --mist: #2a3a51
+  --deep: #23344d
+  --card-bg: #303237
+  --btn-content: #94c6ff
+  --primary: #83b3f1
+  --signature-color: #83b3f1

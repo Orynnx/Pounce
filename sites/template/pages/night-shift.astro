@@ -1,0 +1,23 @@
+---
+import MainGridLayout from "../layouts/MainGridLayout.astro";
+import sleep from "../assets/images/sleep.webp";
+---
+<MainGridLayout title="夜班签到">
+<style>
+section{border-radius:var(--radius-large,20px);margin:0;min-height:65svh;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at 50% 45%,#243458,#091122 74%);color:#f4f6ff;font:16px system-ui}button{background:none;border:0;cursor:pointer}img{width:min(76vw,380px);filter:drop-shadow(0 18px 20px #03071866)}small{color:#ffc570;letter-spacing:.24em}a{color:#acdafa;text-underline-offset:5px}h1{font-size:1.4rem;margin:0 0 24px}span{display:block;color:#bccae1;font-size:14px;margin-bottom:24px}
+</style>
+<section><small>靠窗那桌　/　夜班</small><button aria-label="叫醒阿卷"><img src={sleep.src} data-sleep={sleep.src} alt="戴耳机睡着的阿卷"></button>
+<h1 aria-live="polite">值班员已躺平</h1><span>轻轻点一下它。</span><a href="/">回到首页</a>
+</section>
+<script is:inline data-astro-rerun>
+(()=>{
+const cat=document.querySelector('[data-sleep]'),box=cat.closest('section'),title=box.querySelector('h1'),btn=cat.parentElement;
+let timer;
+btn.onclick=()=>{
+ clearTimeout(timer);cat.src='/cat.webp';title.textContent='醒着呢！';box.querySelector('span').textContent='「我一直在听。」';
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)cat.animate([{transform:'translateY(10px)'},{transform:'translateY(-14px)'},{transform:'none'}],{duration:280});
+ timer=setTimeout(()=>{cat.src=cat.dataset.sleep;title.textContent='……呼。';box.querySelector('span').textContent='本次值班持续了 3 秒。'},3000)
+}
+})()
+</script>
+</MainGridLayout>

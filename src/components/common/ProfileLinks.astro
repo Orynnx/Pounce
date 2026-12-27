@@ -1,0 +1,41 @@
+---
+import { Icon } from "astro-icon/components";
+import type { ProfileConfig } from "../../types/config";
+interface Props { links: ProfileConfig["links"]; compact?: boolean }
+const { links, compact = false } = Astro.props;
+const icons: Record<string,string> = {
+    "github.com":"github", "x.com":"x-twitter", "twitter.com":"x-twitter",
+    "bilibili.com":"bilibili", "youtube.com":"youtube", "youtu.be":"youtube",
+    "discord.gg":"discord", "discord.com":"discord", "t.me":"telegram",
+    "bsky.app":"bluesky", "mastodon.social":"mastodon", "instagram.com":"instagram",
+};
+const contacts = links.filter(item => item.url.trim()).map(item => {
+    const href = item.url.trim();
+    const mail = /^mailto:/i.test(href);
+    const host = new URL(href, "https://local.invalid").hostname;
+    const brand = Object.keys(icons).find(domain => host===domain || host.endsWith("." + domain));
+    const icon = item.icon || (mail ? "fa6-solid:envelope" : brand ? "fa6-brands:" + icons[brand] : "fa6-solid:link");
+    return { ...item, href, mail, icon };
+});
+---
+{contacts.length > 0 && <nav class:list={["contacts",{compact}]} aria-label="社交与联系">
+    {contacts.map(({name, href, mail, icon}) => (
+        <a class:list={{mark: icon === "fa6-brands:x-twitter" && name === "X"}} aria-label={name} href={href} rel="me noopener" target={mail || href.startsWith("/") ? undefined : "_blank"} title={name}>
+            <Icon name={icon} aria-hidden="true" />
+            <span>{name}</span>
+        </a>
+    ))}
+</nav>}
+<style>
+    .contacts {display:flex; flex-wrap:wrap; gap:.65rem; margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid color-mix(in srgb,var(--btn-content) 25%,transparent)}
+    a {display:inline-flex; align-items:center; justify-content:center; gap:.6rem; padding:.65rem 1rem; min-height:44px; max-width:100%; border-radius:var(--radius-small); background:var(--btn-regular-bg); color:var(--btn-content); font-weight:650; line-height:1.4; transition:background-color .18s,color .18s}
+    svg {flex:none; font-size:1.28rem}
+    span {min-width:0;overflow-wrap:anywhere}
+    a:is(:hover,:focus-visible) {background:var(--btn-regular-bg-hover)}
+    a:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+    .compact {justify-content:center; border:0; padding:0; margin:.75rem 0 .25rem;gap:.5rem}
+    .compact a {padding:.5rem .75rem;min-height:40px;font-size:.95rem}
+    .compact a:not(:only-child) {width:42px;height:42px;padding:0}
+    .mark {width:44px;padding:0}
+    .mark span, .compact a:not(:only-child) span {display:none}
+</style>
