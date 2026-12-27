@@ -4,17 +4,41 @@ A playful Astro blog theme with a day/night cover, a flexible article grid and a
 
 一个基于 [Astro](https://astro.build/) 的个人博客主题，衍生自 [Fuwari](https://github.com/saicaca/fuwari)。用 Markdown 写文章，给首页留一扇会变天的窗。
 
-[本地运行](#本地运行) · [换成自己的内容](#换成自己的内容) · [构建与预览](#构建与预览) · [示例站源码](sites/template/)
+[手机预览](#手机预览) · [本地运行](#本地运行) · [换成自己的内容](#换成自己的内容) · [构建与预览](#构建与预览) · [示例站源码](sites/template/)
 
 ![Pounce 首页，窗台上的黑猫阿卷望着白天的港口，鼠标下的圆形透镜透出夜景](docs/lens.png)
+
+## 手机预览
+
+**当前版本 · 首页与关于页**
+
+手机上点封面右下角的月亮，看看窗外的港口入夜。往下滑，图文和短文排成一列。打开「关于」，能看到阿泊的签名、当地时间和他手头的项目。
+
+<p align="center">
+  <a href="docs/mobile-home.png"><img src="docs/mobile-home.png" width="292" alt="当前版 · 浅色单列首页，阿卷在窗边听歌"></a>
+  <a href="docs/mobile-about.png"><img src="docs/mobile-about.png" width="292" alt="当前版 · 深色关于页，阿泊的签名和自我介绍"></a>
+</p>
+
+**实验版 · 双列首页与阅读目录**
+
+下面两张来自独立的手机原型，尚未合入 `main`。同样的文章排成两列，点分类就地筛选。打开长文后，底部导航换成阅读工具，目录从下方展开。
+
+<p align="center">
+  <a href="docs/mobile-flow.png"><img src="docs/mobile-flow.png" width="292" alt="实验版 · 双列文章、分类筛选和底部导航"></a>
+  <a href="docs/mobile-toc.png"><img src="docs/mobile-toc.png" width="292" alt="实验版 · 从阅读页底部展开的章节目录"></a>
+</p>
 
 ## 从窗台开始
 
 示例站叫「靠窗那桌」。把鼠标从海面移到窗边，圆圈里会亮起码头的灯。两幅画分别放在 [day.webp](sites/template/assets/images/day.webp) 和 [night.webp](sites/template/assets/images/night.webp)，换成同一处风景的晴天和雨天也行。
 
-| 白天 | 入夜 |
-| :--- | :--- |
-| [![浅色首页与日间港口插画](docs/day.png)](docs/day.png) | [![深色首页与夜间港口插画](docs/night.png)](docs/night.png) |
+**白天**
+
+[![浅色首页与日间港口插画](docs/day.png)](docs/day.png)
+
+**入夜**
+
+[![深色首页与夜间港口插画](docs/night.png)](docs/night.png)
 
 文章有照片就用原图。没有照片时，首页会根据版面补上几何封面，也会留一些纯文字卡片。想给每篇缺图的文章都补一张，在 [config.ts](sites/template/config.ts) 里把 `homeAutoCover` 从 `balanced` 改为 `all`，不想生成封面就选 `off`。
 
@@ -22,9 +46,13 @@ A playful Astro blog theme with a day/night cover, a flexible article grid and a
 
 [《十二分钟的船，怎么只剩三秒》](sites/template/content/posts/ferry.md) 里有一段渡船视频。按每十秒拍一张算，十二分钟只能拍到 72 张，按每秒 24 帧播放，恰好三秒。把文章里的滑块拖到两秒一次，看看这趟船能多开多久。
 
-| 文章里的拍摄计算器 | 阅读设置 |
-| :--- | :--- |
-| [![拍摄间隔和时长滑块，旁边是同步更新的章节目录](docs/reader.png)](docs/reader.png) | [![深色阅读页，展开字号、正文宽度和行距面板](docs/settings.png)](docs/settings.png) |
+**文章里的拍摄计算器**
+
+[![拍摄间隔和时长滑块，旁边是同步更新的章节目录](docs/reader.png)](docs/reader.png)
+
+**阅读设置**
+
+[![深色阅读页，展开字号、正文宽度和行距面板](docs/settings.png)](docs/settings.png)
 
 这篇文章还放了表格、公式和 Mermaid 流程图。想在自己的文章里嵌入小工具，可以对照 [Markdown 原文](sites/template/content/posts/ferry.md) 和 [计算器源码](sites/template/public/pier/calc.html)。读长文时，点目录旁的 **Aa** 调整排版，或进入沉浸模式收起周围的导航。
 
@@ -32,9 +60,13 @@ A playful Astro blog theme with a day/night cover, a flexible article grid and a
 
 记得封面上有一副耳机？翻年鉴。只记得大概是去年冬天写的？切到索引，同一屏能看到更多标题。两种视图共用一份文章，不需要另写归档页。
 
-| 年鉴 · 看封面和摘要 | 索引 · 按日期找标题 |
-| :--- | :--- |
-| [![年鉴按年份排列，显示文章封面与摘要](docs/annual.png)](docs/annual.png) | [![紧凑的归档索引，按年份列出日期和标题](docs/index.png)](docs/index.png) |
+**年鉴 · 看封面和摘要**
+
+[![年鉴按年份排列，显示文章封面与摘要](docs/annual.png)](docs/annual.png)
+
+**索引 · 按日期找标题**
+
+[![紧凑的归档索引，按年份列出日期和标题](docs/index.png)](docs/index.png)
 
 ## 让人认识站主
 
@@ -42,10 +74,17 @@ A playful Astro blog theme with a day/night cover, a flexible article grid and a
 
 [关于页](sites/template/content/spec/about.md) 只有一个 Markdown 文件。开头填城市、时区和项目，正文里用 `::location` 和 `::projects` 决定卡片插在哪一段。示例里阿泊住在宁波，头像是戴耳机的黑猫阿卷，两位都是虚构角色。
 
-| 给博客换个颜色 | 给阿卷安排个夜班 |
-| :--- | :--- |
-| [![顶栏展开主题色面板，包含八组预设和色相滑块](docs/palette.png)](docs/palette.png) | [![夜班签到页，阿卷睡着了](docs/cat.png)](docs/cat.png) |
-| 在顶栏选一组配色，或拖动色相滑块。默认色和背景灯板在 [config.ts](sites/template/config.ts) 里设置。 | 打开 `/night-shift/`，点一下睡着的猫。这个[独立页面](sites/template/pages/night-shift.astro)也示范了怎么给博客加一个小彩蛋。 |
+**给博客换个颜色**
+
+在顶栏选一组配色，或拖动色相滑块。默认色和背景灯板在 [config.ts](sites/template/config.ts) 里设置。
+
+[![顶栏展开主题色面板，包含八组预设和色相滑块](docs/palette.png)](docs/palette.png)
+
+**给阿卷安排个夜班**
+
+[![夜班签到页，阿卷睡着了](docs/cat.png)](docs/cat.png)
+
+打开 `/night-shift/`，点一下睡着的猫。这个[独立页面](sites/template/pages/night-shift.astro)也示范了怎么给博客加一个小彩蛋。
 
 ## 本地运行
 
