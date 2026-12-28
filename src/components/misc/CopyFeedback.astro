@@ -16,6 +16,9 @@ import { Icon } from "astro-icon/components";
     .mark :global(svg),.caption span {grid-area:1/1;transition:opacity .16s,transform .24s cubic-bezier(.2,.8,.2,1)}
     .mark :global(svg) {width:1em;height:1em}
     .caption {overflow:clip;white-space:nowrap}
+    /* 收拢少一个字留下的间隙，保持整组居中。 */
+    :global([data-copied]) .mark {translate:.18em 0}
+    :global([data-copied]) .caption {translate:-.25em 0}
     .caption span[aria-hidden] {opacity:0;transform:translateY(85%)}
     .caption span:first-child[aria-hidden] {transform:translateY(-85%)}
     .mark path[pathLength] {stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .17s}
@@ -23,6 +26,7 @@ import { Icon } from "astro-icon/components";
     :global([data-copied]) .mark :global(svg:first-child) {opacity:0;transform:scale(.55)}
     :global([data-copy-post]) {touch-action:manipulation}
     @media (prefers-reduced-motion:no-preference) {
+        .mark,.caption {transition:translate .24s cubic-bezier(.2,.8,.2,1)}
         :global([data-copy-post]:active) {scale:.95}
         :global([data-copy-post]) {transition:background-color .18s,color .18s,scale .16s cubic-bezier(.2,.9,.4,1.45)}
     }
