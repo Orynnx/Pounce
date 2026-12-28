@@ -24,13 +24,14 @@ const tabs=[["/","首页","home-rounded"],["/articles/","文章","auto-stories-r
 </nav>
 <dialog id="p-drawer" aria-labelledby="sheet-title">
 <form class="sheet-handle"><strong id="sheet-title"></strong><output class="sheet-progress"></output><button type="button" aria-label="关闭"><Icon name="material-symbols:close-rounded"/></button></form>
-<div data-pane="search"><input type="search" placeholder="搜索文章标题或分类"/>{entries.map(p=><a href={getPostUrlBySlug(p.slug)}>{p.data.title}<small>{p.data.category}</small></a>)}<p hidden>没有找到相关文章</p></div>
+<div data-pane="search"><input type="search" placeholder="搜索文章、正文或关于"/><div class="p-search-default">{entries.map(p=><a href={getPostUrlBySlug(p.slug)}>{p.data.title}<small>{p.data.category}</small></a>)}</div><div class="p-search-results" hidden></div><p hidden>没有找到相关文章</p></div>
 <div data-pane="toc"></div>
 <div data-pane="size"><button data-size="-1">A−</button><output></output><button data-size="1">A+</button></div>
 </dialog>
 </div>
 <script>
 import { showSheet, hideSheet, makeContents } from "../utils/pocket-motion";
+import { loadSearchIndex, prefetchSearchIndex, querySearchIndex } from "../utils/site-search";
 import "../utils/period";
 import "../utils/signature-disc";
 import { setTheme } from "../utils/setting-utils";
@@ -170,7 +171,10 @@ document.addEventListener("click", (e) => {
         ),
       );
     showSheet();
-    if (mode === "search") d.querySelector("input")!.focus();
+    if (mode === "search") {
+      prefetchSearchIndex();
+      d.querySelector("input")!.focus();
+    }
   }
   if (el.dataset.size && slider) {
     slider.value = String(+slider.value + Number(el.dataset.size));
@@ -180,18 +184,77 @@ document.addEventListener("click", (e) => {
     d.querySelector("[data-pane=size] output")!.textContent =
       slider.value + " px";
 });
+let mobileSearchSeq = 0;
+let mobileSearchTimer = 0;
+function renderMobileHits(container: HTMLElement, hits: ReturnType<typeof querySearchIndex>) {
+  container.replaceChildren(
+    ...hits.map((item) => {
+      const a = document.createElement("a");
+      a.className = "p-search-hit";
+      a.href = item.url;
+      const head = document.createElement("div");
+      head.className = "p-search-head";
+      const strong = document.createElement("strong");
+      strong.textContent = item.title;
+      head.append(strong);
+      if (item.category || item.date) {
+        const meta = document.createElement("small");
+        meta.textContent = [item.category, item.date].filter(Boolean).join(" · ");
+        head.append(meta);
+      }
+      a.append(head);
+      if (item.segments.length) {
+        const excerpt = document.createElement("span");
+        excerpt.className = "p-search-excerpt";
+        for (const seg of item.segments) {
+          if (seg.hit) {
+            const mark = document.createElement("mark");
+            mark.textContent = seg.text;
+            excerpt.append(mark);
+          } else {
+            excerpt.append(seg.text);
+          }
+        }
+        a.append(excerpt);
+      }
+      return a;
+    }),
+  );
+}
 document.addEventListener("input", (e) => {
   const input = e.target as HTMLInputElement;
   if (!input.matches("#p-drawer input")) return;
   const pane = input.parentElement!;
-  let count = 0;
-  pane.querySelectorAll("a").forEach((a) => {
-    a.hidden = !a.textContent
-      ?.toLowerCase()
-      .includes(input.value.trim().toLowerCase());
-    if (!a.hidden) count++;
-  });
-  pane.querySelector("p")!.hidden = !!count;
+  const defaults = pane.querySelector<HTMLElement>(".p-search-default")!;
+  const results = pane.querySelector<HTMLElement>(".p-search-results")!;
+  const empty = pane.querySelector<HTMLElement>("p")!;
+  const query = input.value.trim();
+  const id = ++mobileSearchSeq;
+  window.clearTimeout(mobileSearchTimer);
+  if (!query) {
+    defaults.hidden = false;
+    results.hidden = true;
+    results.replaceChildren();
+    empty.hidden = true;
+    return;
+  }
+  defaults.hidden = true;
+  mobileSearchTimer = window.setTimeout(async () => {
+    try {
+      const items = await loadSearchIndex();
+      if (id !== mobileSearchSeq) return;
+      const hits = querySearchIndex(items, query);
+      renderMobileHits(results, hits);
+      results.hidden = !hits.length;
+      empty.textContent = "没有找到相关文章";
+      empty.hidden = !!hits.length;
+    } catch {
+      if (id !== mobileSearchSeq) return;
+      results.hidden = true;
+      empty.textContent = "搜索索引加载失败，请重试";
+      empty.hidden = false;
+    }
+  }, 60);
 });
 
 class PocketFeed extends HTMLElement {

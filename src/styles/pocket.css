@@ -194,6 +194,35 @@ pocket-feed,
   [data-pane="size"] output {
     white-space: nowrap;
   }
+  #p-drawer .p-search-hit {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 13px 0;
+  }
+  #p-drawer .p-search-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  #p-drawer .p-search-head strong {
+    font-size: 15px;
+    font-weight: 700;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #p-drawer .p-search-excerpt {
+    font-size: 13px;
+    line-height: 1.5;
+    opacity: 0.72;
+  }
+  #p-drawer .p-search-excerpt mark {
+    background: transparent;
+    color: var(--btn-content);
+    font-weight: 650;
+  }
   #content-wrapper .home {
     margin: auto;
     width: 100%;

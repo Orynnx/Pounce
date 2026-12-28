@@ -70,7 +70,6 @@ try {
           }
         }
       }
-      await run("pagefind/lib/runner/bin.cjs",["--site",out]);
     }
   }
 } finally {
