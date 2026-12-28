@@ -36,6 +36,25 @@ function cheekDeformer(model) {
     const toHead = new Matrix4();
     const pull = new Vector3();
     const apply = shader => {
+        // V16 下眼睑的白毛边界固定在头部坐标系。用变形后的位置还原 Blender 材质。
+        if (shader.defines?.LID_FUR) {
+            shader.vertexShader = "varying vec2 lidPosition;\n" + shader.vertexShader.replace(
+                "#include <morphtarget_vertex>",
+                "#include <morphtarget_vertex>\n lidPosition = transformed.xy;"
+            );
+            shader.fragmentShader = "varying vec2 lidPosition;\n" + shader.fragmentShader.replace(
+                "#include <color_fragment>", `
+                #include <color_fragment>
+                // 保留深色眼线，只在原本烘焙成白毛的区域恢复蓝灰色。
+                float edgeY = -0.687 - 0.0385948 * lidPosition.x * lidPosition.x;
+                float dist = lidPosition.y - edgeY;
+                float aa = max(fwidth(dist) * 0.5, 0.0001);
+                if (diffuseColor.r > 0.5) {
+                    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.278894, 0.346704, 0.527115),
+                                           smoothstep(-aa, aa, dist));
+                }
+            `);
+        }
         shader.uniforms.toHead = {value:toHead};
         shader.uniforms.cheekPull = {value:pull};
         shader.vertexShader = `
@@ -60,6 +79,10 @@ function cheekDeformer(model) {
     };
     model.traverse(node => {
         if (!node.isMesh) return;
+        if (/^Lids_[LR]$/.test(node.name)) {
+            node.material = node.material.clone();
+            node.material.defines = {...node.material.defines, LID_FUR: 1};
+        }
         if (node.name.startsWith("Ink_")) node.material.defines = {INK_SHELL:1};
         node.material.onBeforeCompile = apply;
     });
