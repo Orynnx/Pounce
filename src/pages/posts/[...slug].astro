@@ -1,6 +1,7 @@
 ---
 import ReaderTools from "../../components/control/ReaderTools.astro";
 import path from "node:path";
+import CopyFeedback from "@components/misc/CopyFeedback.astro";
 import License from "@components/misc/License.astro";
 import Markdown from "@components/misc/Markdown.astro";
 import { readingDuration } from "@i18n/translation";
@@ -79,7 +80,7 @@ const jsonLd = {
                 {entry.data.category && <a class="hover:underline" href={getCategoryUrl(entry.data.category)}>{entry.data.category}</a>}
                 <span>{readingDuration(remarkPluginFrontmatter.minutes)}</span>
                 <button type="button" class="mobile-immerse" data-immerse aria-label="沉浸阅读"><Icon name="material-symbols:fullscreen-rounded"/></button>
-                <button type="button" class="post-copy" data-copy-post><Icon name="material-symbols:link-rounded"/><span aria-live="polite">复制链接</span></button>
+                <button type="button" class="post-copy" data-copy-post><CopyFeedback /></button>
                 {entry.data.updated && entry.data.updated.getTime() !== entry.data.published.getTime() &&
                     <span>更新于 {formatDateToYYYYMMDD(entry.data.updated)}</span>}
             </div>

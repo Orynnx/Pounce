@@ -5,6 +5,7 @@ import I18nKey from "../../i18n/i18nKey";
 import { i18n } from "../../i18n/translation";
 import { formatDateToYYYYMMDD } from "../../utils/date-utils";
 import { url } from "../../utils/url-utils";
+import CopyFeedback from "./CopyFeedback.astro";
 import ImageWrapper from "./ImageWrapper.astro";
 
 interface Props { pubDate: Date }
@@ -24,8 +25,7 @@ const date = formatDateToYYYYMMDD(Astro.props.pubDate);
             {licenseConfig.name}
         </a>
         <button type="button" data-copy-post>
-            <Icon name="material-symbols:link-rounded" />
-            <span aria-live="polite">复制链接</span>
+            <CopyFeedback />
         </button>
     </div>
 </footer>
@@ -49,24 +49,6 @@ const date = formatDateToYYYYMMDD(Astro.props.pubDate);
         border-radius:var(--radius-small); padding-inline:1rem;
         transition:background-color .18s,color .18s;
     }
-    button svg { font-size:1.35rem; }
     button:is(:hover,:focus-visible) { background:var(--btn-regular-bg-hover); }
     a:is(:hover,:focus-visible) { color:var(--btn-content); opacity:1; }
 </style>
-<script>
-    let reset: number;
-    document.addEventListener("click", async event => {
-        const button = event.target instanceof Element && event.target.closest("[data-copy-post]");
-        if (!button) return;
-        const label = button.querySelector("span")!;
-        const link = location.origin + location.pathname;
-        try {
-            await navigator.clipboard.writeText(link);
-            label.textContent = "已复制";
-            clearTimeout(reset);
-            reset = window.setTimeout(() => { label.textContent = "复制链接"; }, 1600);
-        } catch {
-            window.prompt("复制文章链接", link);
-        }
-    });
-</script>

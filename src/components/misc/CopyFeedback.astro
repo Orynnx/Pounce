@@ -1,0 +1,65 @@
+---
+import { Icon } from "astro-icon/components";
+---
+<span class="mark" aria-hidden="true">
+    <Icon name="material-symbols:link-rounded" />
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+        <path pathLength="1" d="M4 12.5 9.5 18 20 6"/>
+    </svg>
+</span>
+<span class="caption" aria-live="polite">
+    <span>复制链接</span><span aria-hidden="true">已复制</span>
+</span>
+<style>
+    .mark,.caption {display:grid;place-items:center}
+    .mark {font-size:1.35rem;width:1em;height:1em}
+    .mark :global(svg),.caption span {grid-area:1/1;transition:opacity .16s,transform .24s cubic-bezier(.2,.8,.2,1)}
+    .mark :global(svg) {width:1em;height:1em}
+    .caption {overflow:clip;white-space:nowrap}
+    .caption span[aria-hidden] {opacity:0;transform:translateY(85%)}
+    .caption span:first-child[aria-hidden] {transform:translateY(-85%)}
+    .mark path[pathLength] {stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .17s}
+    :global([data-copied]) .mark path[pathLength] {stroke-dashoffset:0;transition:stroke-dashoffset .27s .07s ease-out}
+    :global([data-copied]) .mark :global(svg:first-child) {opacity:0;transform:scale(.55)}
+    :global([data-copy-post]) {touch-action:manipulation}
+    @media (prefers-reduced-motion:no-preference) {
+        :global([data-copy-post]:active) {scale:.95}
+        :global([data-copy-post]) {transition:background-color .18s,color .18s,scale .16s cubic-bezier(.2,.9,.4,1.45)}
+    }
+    @media (prefers-reduced-motion:reduce) {
+        .mark :global(svg),.mark path[pathLength],.caption span {transition:none!important}
+    }
+</style>
+<script>
+    const resets = new WeakMap<HTMLButtonElement, number>();
+    function feedback(button: HTMLButtonElement, done: boolean) {
+        button.toggleAttribute("data-copied", done);
+        const labels = button.querySelectorAll(".caption span");
+        labels[done ? 0 : 1].setAttribute("aria-hidden", "true");
+        labels[done ? 1 : 0].removeAttribute("aria-hidden");
+    }
+    document.addEventListener("click", async event => {
+        const button = event.target instanceof Element && event.target.closest<HTMLButtonElement>("[data-copy-post]");
+        if (!button || button.hasAttribute("aria-busy")) return;
+        button.setAttribute("aria-busy", "true");
+        const link = location.origin + location.pathname;
+        clearTimeout(resets.get(button));
+        try {
+            await navigator.clipboard.writeText(link);
+            if (!button.isConnected) return;
+            const repeat = button.hasAttribute("data-copied");
+            feedback(button, true);
+            if (repeat && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                const mark = button.querySelector(".mark")!;
+                mark.getAnimations().forEach(animation => animation.cancel());
+                mark.animate({scale:[1,1.22,1]}, {duration:230,easing:"ease-out"});
+            }
+            resets.set(button, window.setTimeout(() => feedback(button, false), 1600));
+        } catch {
+            feedback(button, false);
+            if (button.isConnected) window.prompt("复制文章链接", link);
+        } finally {
+            button.removeAttribute("aria-busy");
+        }
+    });
+</script>
