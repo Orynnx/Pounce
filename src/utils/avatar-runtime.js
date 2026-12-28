@@ -1,3 +1,4 @@
+import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
 import {OrthographicCamera, Scene, Vector3, WebGLRenderer} from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {rigAvatar} from "./avatar-rig.js";
@@ -214,7 +215,7 @@ function dispose(model) {
 export async function mountAvatar(canvas, modelUrl, signal) {
     const response = await fetch(modelUrl, {signal});
     if (!response.ok) throw new Error(`Avatar HTTP ${response.status}`);
-    const {scene:model} = await new GLTFLoader().parseAsync(await response.arrayBuffer(), "");
+    const {scene:model} = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await response.arrayBuffer(), "");
     const lifetime = new AbortController();
     let renderer;
     const stop = () => {

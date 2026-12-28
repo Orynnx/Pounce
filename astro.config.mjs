@@ -1,3 +1,4 @@
+import { remarkAudio } from "./src/plugins/remark-audio.mjs";
 import settings from "./site.json";
 import { remarkMermaid, rehypeTables } from "./src/plugins/remark-mermaid.mjs";
 import sitemap from "@astrojs/sitemap";
@@ -119,6 +120,7 @@ export default defineConfig({
 				remarkSectionize()(tree);
 			},
 			parseDirectiveNode,
+			remarkAudio,
 		],
 		rehypePlugins: [
 			rehypeTables,

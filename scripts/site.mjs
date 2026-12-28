@@ -19,6 +19,8 @@ const inputs = [
 
 // Astro 的内容集合、图片 glob 和静态文件都只看当前站点。
 mkdirSync(cwd, { recursive: true });
+// Re-render Markdown when cleaning derived audio files, even if the text is unchanged.
+if (["dev", "build"].includes(command) && existsSync(join(cwd, "public/_tracks")) && !args.includes("--force")) args.push("--force");
 for (const dir of ["src","public"]) rmSync(join(cwd,dir), {recursive:true,force:true});
 const watchers = [];
 for (const [from, to] of inputs) {

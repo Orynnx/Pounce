@@ -1,3 +1,4 @@
+import {springHair} from "./avatar-springs.js";
 import {ClampToEdgeWrapping, Euler, MathUtils, Matrix4, Quaternion, Vector3} from "three";
 
 const {clamp} = MathUtils;
@@ -115,9 +116,11 @@ function rigSide(model, side) {
                 const open=(1-blink)*(1-squeeze);
                 v[k.Worry]=Math.max(0,-curious)*.42*open;
                 v[k.Angry]=pout*open;
-                v[k.Blink] = blink;
-                v[k.Blink_arc] = blink * (1 - blink);
-                v[k.Joy] = squeeze * (1 - blink);
+                // V16 的笑眼按侧独立控制，睁眼幅度随眨眼和笑眼共同衰减。
+                if (k.Wide !== undefined) v[k.Wide] = .32 * Math.max(0, curious) * open;
+                v[k.Blink] = blink * (1 - squeeze);
+                v[k.Blink_arc] = v[k.Blink] * (1 - blink);
+                v[k.Joy] = squeeze;
                 v[k.Joy_arc] = v[k.Joy] * (1 - squeeze);
             }
         }
@@ -131,6 +134,8 @@ function mixSmile(happy,joy,near) {
 
 export function rigAvatar(model) {
     model.updateMatrixWorld(true);
+    const springConfig = model.getObjectByName("Hair_Anchor")?.userData.spring15;
+    const hairPhysics = springConfig && springHair(model, springConfig);
     const cheeks = cheekDeformer(model);
     const left = rigSide(model, -1), right = rigSide(model, 1);
     const front = joint(model, "Hair_Front");
@@ -188,9 +193,10 @@ export function rigAvatar(model) {
             model.updateMatrix();
             cheeks(pullX.x, pullY.x, side);
             const gx = clamp(gazeX.x, -.21, .21), gy = clamp(gazeY.x, -.15, .15);
-            const closing=blink*(1-happy)*(1-joy)*(1-Math.abs(winkSide));
+            const closing=blink;
             left.pose(yaw.x, pitch.x, gx, gy, closing, Math.max(-winkSide,mixSmile(happy,joy,side<0)), -curious, grumpy);
             right.pose(yaw.x, pitch.x, gx, gy, closing, Math.max(winkSide,mixSmile(happy,joy,side>0)), curious, grumpy);
+            if (hairPhysics) return hairPhysics(dt);
             const sway = clamp(hair.x - yaw.x, -.4, .4);
             const nod = clamp(lift.x - pitch.x, -.28, .28);
             front(-.25 * nod, .16 * sway, .56 * sway);

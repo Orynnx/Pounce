@@ -1,4 +1,4 @@
-"""Local static preview with single-range MP4 requests for browser seeking."""
+"""Local static preview with single-range MP3 and MP4 requests for browser seeking."""
 import argparse
 import os
 import re
@@ -22,7 +22,7 @@ class Preview(SimpleHTTPRequestHandler):
         self.remaining = None
         path = self.translate_path(self.path)
         requested = self.headers.get("Range")
-        if not requested or not path.lower().endswith(".mp4") or not os.path.isfile(path):
+        if not requested or not path.lower().endswith((".mp3", ".mp4")) or not os.path.isfile(path):
             return super().send_head()
         match = re.fullmatch(r"bytes=(\d*)-(\d*)", requested)
         if not match or not any(match.groups()):
@@ -41,7 +41,7 @@ class Preview(SimpleHTTPRequestHandler):
         self.remaining = end-start+1
         self.send_response(206)
         self.send_header("Accept-Ranges","bytes")
-        self.send_header("Content-Type","video/mp4")
+        self.send_header("Content-Type",self.guess_type(path))
         self.send_header("Content-Range",f"bytes {start}-{end}/{size}")
         self.send_header("Content-Length",str(self.remaining))
         self.end_headers()

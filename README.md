@@ -31,6 +31,22 @@ pnpm dev
 
 接下来可以[换掉站名和头像](sites/template/config.ts)、[写一页自我介绍](sites/template/content/spec/about.md)，或者直接看[怎么发布](docs/setup.md#发布)。
 
+## 在文章里插入音频
+
+把 MP3 和文章放在同一个目录里，另起一段写一行。
+
+```md
+::audio{src="./surf.mp3"}
+```
+
+构建时会读取本地 MP3 的曲名、歌手和内嵌封面。想换掉其中一项，单独填那个属性就行。没有曲名时显示文件名，没有封面时用紧凑播放器。
+
+```md
+::audio{src="./surf.mp3" title="下一班船来之前" artist="Pounce" cover="./gull.webp"}
+```
+
+也可以用站点 public 目录下的文件，如 `src="/music/surf.mp3"`。外链可直接播放，构建时不会下载它，请手动写上需要展示的信息。示例见 [海浪和雨声听得出来吗？](sites/template/content/posts/sounds.md)。
+
 ## 手机预览
 
 首页可以按分类筛选。点进文章，底栏就换成目录、字号和沉浸阅读。看完点「返回」，接着从刚才那张卡片往下逛。
