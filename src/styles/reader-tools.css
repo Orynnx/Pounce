@@ -95,6 +95,7 @@ reader-tools,.read-actions {display:none}
 .chapter-mark,.leave-reader,.mobile-immerse {display:none}
 @media(max-width:1023px) {
  .mobile-immerse {display:grid;place-items:center;width:44px;height:44px;margin-left:auto;color:var(--btn-content);font-size:24px}
+ body[data-read-focus] #post-container {padding-top:calc(64px + env(safe-area-inset-top))!important}
 }
  body[data-read-focus] :is(#top-row,#toc-wrapper,.mobile-immerse,.back-to-top-wrapper,.read-actions,.chapter-mark,.read-top,.related-reading,.post-neighbors,.license-container,.footer,.post-copy),body[data-read-focus]::before {display:none!important}
  body[data-read-focus] #main-grid:has(#post-container) {grid-template-columns:minmax(0,1fr)!important;max-width:68rem;margin:auto}

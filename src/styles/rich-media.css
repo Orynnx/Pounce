@@ -58,6 +58,10 @@
 .custom-md .photo-pair figure img {height:auto;aspect-ratio:1.5}
 .custom-md video {height:auto;aspect-ratio:1280 / 600}
 .custom-md .table-scroll :is(th,td) {padding:.65rem .8rem}
+@media(max-width:767px) {
+    #post-container .custom-md .table-scroll table {min-width:100%;font-size:.92rem}
+    .custom-md .table-scroll :is(th,td) {padding:.55rem .65rem}
+}
 .custom-md .table-scroll tbody tr:hover {background:var(--btn-plain-bg-hover)}
 .custom-md .contains-task-list {list-style:none;padding-left:0}
 .custom-md .task-list-item input {margin-right:.5rem}

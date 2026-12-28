@@ -215,10 +215,56 @@ html[data-folded] #top-row #navbar-wrapper:has(.audio-dock.shown) .brand img {
 @media (max-width: 767px) {
   .audio-dock.floating {
     top: auto;
-    bottom: calc(80px + env(safe-area-inset-bottom));
-    left: 4vw;
+    left: max(16px, env(safe-area-inset-left));
+    bottom: calc(85px + env(safe-area-inset-bottom));
+    height: 46px;
+    min-height: 46px;
+    padding: 3px;
+    gap: 2px;
+    align-items: center;
+    border-radius: 999px;
+    transition:
+      width var(--ease),
+      height var(--ease),
+      opacity 0.16s,
+      visibility 0s 0.28s,
+      translate 0.25s cubic-bezier(0.22, 0.8, 0.26, 1);
   }
-  body[data-read-focus] .audio-dock.floating {
-    bottom: calc(14px + env(safe-area-inset-bottom));
+  .audio-dock.shown.floating {
+    width: 132px;
+    box-shadow:
+      0 4px 18px #0817301f,
+      inset 0 0 0 1px color-mix(in srgb, var(--accent) 16%, #ffffff40);
+    backdrop-filter: blur(16px) saturate(1.25);
+  }
+  .audio-dock.floating .disc {
+    width: 40px;
+    height: 40px;
+  }
+  .audio-dock.floating .disc img {
+    width: 30px;
+    height: 30px;
+  }
+  .audio-dock.floating .toggle {
+    width: 40px;
+    height: 40px;
+  }
+  .audio-dock.floating .toggle:before {
+    width: 34px;
+    height: 34px;
+  }
+  body:has(#post-container) .audio-dock.floating {
+    bottom: calc(65px + env(safe-area-inset-bottom));
+  }
+  body.p-down .audio-dock.floating {
+    translate: 0 69px;
+  }
+  body.p-down:has(#post-container) .audio-dock.floating {
+    translate: 0 49px;
+  }
+  body[data-read-focus] .audio-dock.floating,
+  body[data-read-focus]:has(#post-container) .audio-dock.floating {
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    translate: none;
   }
 }

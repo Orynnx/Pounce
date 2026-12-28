@@ -6,6 +6,44 @@ const clock = (t) =>
 		.join(":");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let current, context;
+const preloadQueue = [];
+let preloading = false;
+let pageLoaded = document.readyState === "complete";
+const idle =
+	window.requestIdleCallback || ((fn) => setTimeout(fn, 400));
+
+function shouldPreload() {
+	const conn = navigator.connection;
+	return !(conn?.saveData || /2g/.test(conn?.effectiveType || ""));
+}
+
+function drainPreload() {
+	if (preloading || !pageLoaded || !preloadQueue.length || !shouldPreload())
+		return;
+	preloading = true;
+	idle(() => {
+		const task = preloadQueue.shift();
+		if (!task) {
+			preloading = false;
+			return;
+		}
+		task(() => {
+			preloading = false;
+			drainPreload();
+		});
+	});
+}
+
+if (!pageLoaded) {
+	window.addEventListener(
+		"load",
+		() => {
+			pageLoaded = true;
+			drainPreload();
+		},
+		{ once: true },
+	);
+}
 
 // 本站音频由音频线程平滑调节增益。外链保留原生播放，避免跨域静音。
 function playback(audio) {
@@ -243,6 +281,41 @@ class PostAudio extends HTMLElement {
 			wake();
 		};
 		const controls = playback(audio);
+		let cancelPreload = null;
+		const sameOrigin = new URL(audio.src, location.href).origin === location.origin;
+		const preloadTask = (done) => {
+			if (
+				!sameOrigin ||
+				!host.isConnected ||
+				audio.readyState >= 3 ||
+				!audio.paused ||
+				drag ||
+				pending !== null
+			) {
+				done();
+				return;
+			}
+			let finished = false;
+			const finish = () => {
+				if (finished) return;
+				finished = true;
+				clearTimeout(timer);
+				audio.removeEventListener("canplaythrough", finish);
+				audio.removeEventListener("error", finish);
+				cancelPreload = null;
+				done();
+			};
+			const timer = setTimeout(finish, 12000);
+			cancelPreload = finish;
+			audio.addEventListener("canplaythrough", finish, { once: true });
+			audio.addEventListener("error", finish, { once: true });
+			audio.preload = "auto";
+			if (audio.readyState === 0) audio.load();
+		};
+		if (sameOrigin) {
+			preloadQueue.push(preloadTask);
+			drainPreload();
+		}
 		audio.onplay = () => {
 			if (current !== controls) return;
 			dockTrack(host, audio, root, () => button.click());
@@ -316,6 +389,9 @@ class PostAudio extends HTMLElement {
 		theme();
 		state();
 		this.dispose = () => {
+			const idx = preloadQueue.indexOf(preloadTask);
+			if (idx >= 0) preloadQueue.splice(idx, 1);
+			cancelPreload?.();
 			controls.dispose();
 			colors.disconnect();
 			resize.disconnect();
