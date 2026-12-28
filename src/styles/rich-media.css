@@ -63,6 +63,24 @@
     .custom-md .table-scroll :is(th,td) {padding:.55rem .65rem}
 }
 .custom-md .table-scroll tbody tr:hover {background:var(--btn-plain-bg-hover)}
+.custom-md .chatgpt-say {
+    margin:1.35rem 0;
+    padding:.95rem 1.15rem;
+    border-radius:var(--radius-medium);
+    background:color-mix(in srgb,var(--btn-regular-bg) 68%,var(--card-bg));
+    border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);
+}
+.custom-md .chatgpt-say .chatgpt-head {
+    display:inline-flex;
+    align-items:center;
+    gap:.45rem;
+    font-size:.9rem;
+    font-weight:700;
+    color:var(--ink);
+    margin-bottom:.4rem;
+}
+.custom-md .chatgpt-say .chatgpt-head svg {width:1.05rem;height:1.05rem;flex:none}
+.custom-md .chatgpt-say p {margin:0;line-height:1.75}
 .custom-md .contains-task-list {list-style:none;padding-left:0}
 .custom-md .task-list-item input {margin-right:.5rem}
 @media(max-width:600px){.custom-md .photo-pair {grid-template-columns:1fr}}
