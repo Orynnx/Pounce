@@ -1,7 +1,6 @@
 .audio-dock {
-  --tone: var(--ui-hue, var(--hue, 228));
-  --accent: hsl(var(--tone) 65% 32%);
-  --bg: hsl(var(--tone) 55% 93% / 0.93);
+  --accent: var(--btn-content, #184f81);
+  --bg: color-mix(in srgb, var(--mist, var(--btn-regular-bg, #dfedf8)) 92%, transparent);
   --ease: 280ms cubic-bezier(0.22, 0.8, 0.26, 1);
   position: absolute;
   left: var(--dock-x);
@@ -28,10 +27,6 @@
     visibility 0s 0.28s;
   font-size: 14px;
   line-height: 1.25;
-}
-.dark .audio-dock {
-  --accent: hsl(var(--tone) 86% 80%);
-  --bg: hsl(var(--tone) 35% 17% / 0.95);
 }
 .audio-dock.floating {
   position: fixed;

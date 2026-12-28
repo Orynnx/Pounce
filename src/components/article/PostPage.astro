@@ -10,7 +10,7 @@ const topics = new Set((await getTagList()).map(t => t.name));
 let delay = 0;
 const interval = 50;
 ---
-<div class="transition flex flex-col rounded-[var(--radius-large)] bg-[var(--card-bg)] py-1 md:py-0 md:bg-transparent md:gap-4 lg:gap-5 mb-4">
+<div class="transition flex flex-col gap-3 md:gap-4 lg:gap-5 mb-4">
     {page.data.map((entry: CollectionEntry<"posts">) => (
         <PostCard
                 entry={entry}
