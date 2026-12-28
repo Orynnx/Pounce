@@ -1,5 +1,5 @@
 import { profileName } from "./profile.mjs";
-import { cpSync, readFileSync, existsSync, mkdirSync, rmSync, statSync, watch } from "node:fs";
+import { cpSync, readdirSync, readFileSync, existsSync, mkdirSync, rmSync, statSync, watch } from "node:fs";
 import { spawn } from "node:child_process";
 import { join, resolve } from "node:path";
 
@@ -19,8 +19,8 @@ const inputs = [
 
 // Astro 的内容集合、图片 glob 和静态文件都只看当前站点。
 mkdirSync(cwd, { recursive: true });
-// Re-render Markdown when cleaning derived audio files, even if the text is unchanged.
-if (["dev", "build"].includes(command) && existsSync(join(cwd, "public/_tracks")) && !args.includes("--force")) args.push("--force");
+// CI can restore cached Markdown without restoring the generated public directory.
+if (["dev", "build"].includes(command) && !args.includes("--force")) args.push("--force");
 for (const dir of ["src","public"]) rmSync(join(cwd,dir), {recursive:true,force:true});
 const watchers = [];
 for (const [from, to] of inputs) {
@@ -59,7 +59,19 @@ try {
   else {
     process.env.BLOG_OUTPUT = out;
     await run("astro/astro.js",[...(command === "astro" ? [] : [command]), ...args]);
-    if (command === "build") await run("pagefind/lib/runner/bin.cjs",["--site",out]);
+    if (command === "build") {
+      for (const path of readdirSync(out, { recursive: true })) {
+        if (!path.endsWith(".html")) continue;
+        const html = readFileSync(join(out, path), "utf8");
+        for (const [tag] of html.matchAll(/<pounce-audio\b[^>]*>/g)) {
+          for (const [, asset] of tag.matchAll(/data-(?:src|cover)="(\/_tracks\/[^"]+)"/g)) {
+            const file = join(out, asset);
+            if (!existsSync(file) || !statSync(file).size) throw Error(path + " missing " + asset);
+          }
+        }
+      }
+      await run("pagefind/lib/runner/bin.cjs",["--site",out]);
+    }
   }
 } finally {
   for (const watcher of watchers) watcher.close();

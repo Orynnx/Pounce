@@ -1,7 +1,8 @@
 import { parseFile, selectCover } from "music-metadata";
 import sharp from "sharp";
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, realpath, stat, writeFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { copyFile, mkdir, realpath, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, resolve, sep } from "node:path";
 import { visit } from "unist-util-visit";
 
@@ -22,11 +23,10 @@ async function asset(value, post, audio) {
 		throw new Error("Invalid audio asset: " + value);
 	}
 	if (absolute) return { file, url: value };
-	const { size, mtimeMs } = await stat(file);
-	const id = createHash("sha256")
-		.update(value + file + size + mtimeMs)
-		.digest("hex")
-		.slice(0, 20);
+	// Keep URLs stable across clean checkouts and cached Markdown renders.
+	const hash = createHash("sha256");
+	for await (const chunk of createReadStream(file)) hash.update(chunk);
+	const id = hash.digest("hex").slice(0, 20);
 	const url = "/_tracks/" + id + ext;
 	await copyFile(file, "public" + url);
 	return { file, url };
