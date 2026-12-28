@@ -1,5 +1,5 @@
 import { dockTrack } from "./audio-dock.js";
-import styles from "../styles/post-audio.css?inline";
+import styles from "./post-audio-styles.js";
 const clock = (t) =>
 	[Math.floor(t / 60), Math.floor(t % 60)]
 		.map((v) => String(v).padStart(2, "0"))
@@ -286,48 +286,7 @@ class PostAudio extends HTMLElement {
 		};
 
 		const art = q(".art");
-		function palette() {
-			const sample = document.createElement("canvas");
-			sample.width = sample.height = 24;
-			const c = sample.getContext("2d");
-			const side = Math.min(art.naturalWidth, art.naturalHeight);
-			c.drawImage(
-				art,
-				(art.naturalWidth - side) / 2,
-				(art.naturalHeight - side) / 2,
-				side,
-				side,
-				0,
-				0,
-				24,
-				24,
-			);
-			const pixels = c.getImageData(0, 0, 24, 24).data;
-			const bins = Array(24).fill(0);
-			for (let i = 0; i < pixels.length; i += 4) {
-				const r = pixels[i],
-					g = pixels[i + 1],
-					b = pixels[i + 2],
-					hi = Math.max(r, g, b),
-					diff = hi - Math.min(r, g, b);
-				if (diff < 18 || pixels[i + 3] < 100) continue;
-				const h =
-					hi === r
-						? (g - b) / diff
-						: hi === g
-							? 2 + (b - r) / diff
-							: 4 + (r - g) / diff;
-				bins[(Math.round(h * 4) + 24) % 24] += diff * hi;
-			}
-			const peak = Math.max(...bins);
-			root.style.setProperty("--tone", peak ? bins.indexOf(peak) * 15 : 205);
-			paint();
-		}
-
 		if (art) {
-			art.onload = () => {
-				if (new URL(art.src).origin === location.origin) palette();
-			};
 			art.onerror = () => {
 				art.hidden = true;
 				art.style.display = "none";
@@ -345,7 +304,7 @@ class PostAudio extends HTMLElement {
 		const colors = new MutationObserver(theme);
 		colors.observe(document.documentElement, {
 			attributes: true,
-			attributeFilter: ["class"],
+			attributeFilter: ["class", "style", "data-tinted"],
 		});
 		const resize = new ResizeObserver(paint);
 		resize.observe(canvas);

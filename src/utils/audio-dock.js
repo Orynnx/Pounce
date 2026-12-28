@@ -58,10 +58,6 @@ export function dockTrack(host, audio, player, toggle) {
 		);
 		menu.hidden = floating;
 		menu.setAttribute("aria-label", "展开导航菜单");
-		dock.style.setProperty(
-			"--tone",
-			player.style.getPropertyValue("--tone") || "205",
-		);
 		dock.inert = !show;
 		dock.classList.toggle("shown", show);
 		update();
@@ -95,7 +91,6 @@ export function dockTrack(host, audio, player, toggle) {
 		attributes: true,
 		attributeFilter: ["data-read-focus"],
 	});
-	changes.observe(player, { attributes: true, attributeFilter: ["style"] });
 	on(media, "change", display);
 	on(audio, "timeupdate", () => {
 		if (!dock.inert) update();
