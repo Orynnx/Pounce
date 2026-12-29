@@ -82,21 +82,21 @@
     transition:clip-path var(--turn);
   }
   /* Flush joins stay straight. Only the exposed image corners follow the card. */
-  .home .cards article:first-child .thumb {--image-corners:var(--curve) 0 0 var(--curve)}
-  .home .cards article:not(:first-child) .thumb,.home .feature .photo {--image-corners:var(--curve) var(--curve) 0 0}
-  .home .cards article:nth-child(even) .thumb {--image-corners:0 0 var(--curve) var(--curve)}
+  .home .cards article:is(:first-child,.wide:not(.plain)) .thumb {--image-corners:var(--curve) 0 0 var(--curve)}
+  .home .cards article:not(:first-child):not(.wide) .thumb,.home .feature .photo {--image-corners:var(--curve) var(--curve) 0 0}
+  .home .cards article:nth-child(even):not(.wide) .thumb {--image-corners:0 0 var(--curve) var(--curve)}
   body:has(.home-main) .home .book :is(.thumb,.photo)::after {
     right:calc(13px + var(--pull));transition:transform var(--turn),opacity .24s,right var(--turn);
   }
-  .home .cards article:first-child:not(.plain) .book .copy {
+  .home .cards article:is(:first-child,.wide):not(.plain) .book .copy {
     transform:translateX(calc(0px - var(--pull)));transition:transform var(--turn);
   }
-  .home .cards article:is(.plain,:not(:first-child)) .book .duration {
+  .home .cards article:is(.plain,:not(:first-child):not(.wide)) .book .duration {
     transform:translateX(calc(0px - var(--pull)));transition:transform var(--turn);
   }
   .home .columns .cards article.plain:not(:first-child) .book {display:flex;justify-content:center}
   .home .columns .cards article.plain:not(:first-child) .book .copy {padding:20px 22px!important}
-  .home .cards article:is(.plain,:not(:first-child)) .book .copy :is(h2,p),.home .book .caption h2 {
+  .home .cards article:is(.plain,:not(:first-child):not(.wide)) .book .copy :is(h2,p),.home .book .caption h2 {
     max-width:calc(100% - var(--reserve) + 7px);text-wrap:balance;overflow-wrap:anywhere;
   }
   /* Mirror only the outside edge. Text and artwork keep their orientation. */
