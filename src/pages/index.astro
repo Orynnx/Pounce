@@ -450,6 +450,48 @@ function excerptParts(text: string) {
     }
     document.addEventListener("auxclick", refreshAfterOpen);
     document.addEventListener("click", refreshAfterOpen);
+
+    let stripObserver: ResizeObserver | undefined;
+    function fitCategoryStrip(strip: HTMLElement) {
+        const items = Array.from(strip.querySelectorAll<HTMLAnchorElement>(":scope > a"));
+        if (!items.length) return;
+        for (const item of items) item.hidden = false;
+        const style = getComputedStyle(strip);
+        const gap = parseFloat(style.columnGap || style.gap) || 0;
+        const available = strip.clientWidth;
+        let used = 0;
+        let overflowed = false;
+        for (const item of items) {
+            const width = item.getBoundingClientRect().width;
+            const next = used ? used + gap + width : width;
+            if (overflowed || next > available + 0.5) {
+                item.hidden = true;
+                overflowed = true;
+            } else {
+                used = next;
+            }
+        }
+    }
+    function initCategoryStrip() {
+        stripObserver?.disconnect();
+        const strip = document.querySelector<HTMLElement>(".home .category-strip");
+        if (!strip) return;
+        let lastWidth = -1;
+        const update = (force = false) => {
+            const width = strip.clientWidth;
+            if (!force && width === lastWidth) return;
+            lastWidth = width;
+            fitCategoryStrip(strip);
+        };
+        update(true);
+        stripObserver = new ResizeObserver(() => update(false));
+        stripObserver.observe(strip);
+        document.fonts?.ready.then(() => {
+            if (strip.isConnected) update(true);
+        });
+    }
+    initCategoryStrip();
+    document.addEventListener("swup:page:view", initCategoryStrip);
 </script>
 
 <style>
@@ -506,10 +548,11 @@ function excerptParts(text: string) {
     .random { background:var(--mist); color:var(--ink); font-weight:900; height:100%; padding:0 1.6rem; }
     .random:hover { background:#f7d590; color:#203350; }
     .columns { margin-top:1.8rem; display:grid; grid-template-columns:minmax(0,3fr) minmax(260px,1fr); gap:1.8rem; }
-    .filters { border-top:2px solid; height:4.4rem; gap:2rem; font-weight:700; white-space:nowrap; }
+    .filters { border-top:2px solid; height:4.4rem; gap:1.25rem; font-weight:700; white-space:nowrap; }
     .current { font-size:1.6rem; letter-spacing:-.05em; }
-    .category-strip { gap:1.25rem; overflow:auto; scrollbar-width:none; }
-    .more { margin-left:auto; gap:.4rem; }
+    .category-strip { flex:1; min-width:0; gap:1.25rem; overflow:hidden; }
+    .filters .category-strip a[hidden] { display:none; }
+    .more { flex-shrink:0; margin-left:auto; gap:.4rem; }
     .cards { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); }
     article { grid-column:span 3; background:var(--paper); display:flex; flex-direction:column; overflow-wrap:anywhere; }
     article>a { flex:1; display:flex; flex-direction:column; }
@@ -734,9 +777,9 @@ function excerptParts(text: string) {
     .ticker .quote:not([href]) {cursor:default}
     .ticker .quote:not([href])::after {display:none}
     @media(min-width:769px) {
-        .filters .category-strip {flex:1;gap:.55rem}
-        .filters .category-strip a {isolation:isolate;position:relative;overflow:hidden;height:2.65rem;flex:1 0 auto;min-width:5rem;max-width:8.5rem;padding:0 .6rem 0 .85rem;justify-content:space-between;gap:.55rem;border-radius:var(--radius-small);background-color:color-mix(in srgb,var(--page-bg) 94%,var(--ink));color:var(--ink);text-decoration:none}
-        .filters .category-strip a svg {position:static;flex:none;font-size:1.72rem;opacity:.29;transition:translate .24s,opacity .24s}
+        .filters .category-strip {flex:1;min-width:0;gap:.5rem;overflow:hidden}
+        .filters .category-strip a {isolation:isolate;position:relative;overflow:hidden;height:2.55rem;flex:0 0 auto;min-width:0;padding:0 .55rem 0 .8rem;justify-content:space-between;gap:.45rem;border-radius:var(--radius-small);background-color:color-mix(in srgb,var(--page-bg) 94%,var(--ink));color:var(--ink);text-decoration:none}
+        .filters .category-strip a svg {position:static;flex:none;font-size:1.45rem;opacity:.29;transition:translate .24s,opacity .24s}
         .filters .category-strip a:is(:hover,:focus-visible) {background:var(--deep);color:white}
         :global(.dark) .filters .category-strip a:is(:hover,:focus-visible) {background:color-mix(in srgb,var(--mist) 78%,var(--ink))}
         .filters .category-strip a:is(:hover,:focus-visible) svg {opacity:.6;translate:-.15rem 0}
