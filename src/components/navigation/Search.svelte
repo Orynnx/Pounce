@@ -1,7 +1,8 @@
 <script lang="ts">
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import Icon from "@iconify/svelte";
+import Icon from "@iconify/svelte/dist/OfflineIcon.svelte";
+import icons from "../../nav-icons.json";
 import {
 	loadSearchIndex,
 	prefetchSearchIndex,
@@ -144,7 +145,7 @@ onMount(() => {
       bg-black/[0.04] hover:bg-black/[0.06] focus-within:bg-black/[0.06]
       dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
 ">
-    <Icon icon="material-symbols:search" class="absolute left-3 text-[1.25rem] pointer-events-none transition text-[var(--secondary-text)]"></Icon>
+    <Icon icon={icons["search"]} class="iconify iconify--material-symbols absolute left-3 text-[1.25rem] pointer-events-none transition text-[var(--secondary-text)]"></Icon>
     <input bind:this={desktopInput}
            type="search"
            aria-label={i18n(I18nKey.search)}
@@ -161,7 +162,7 @@ onMount(() => {
     >
     {#if keywordDesktop}
         <button type="button" class="clear-btn" aria-label="清空搜索" on:click={() => clearKeyword(true)}>
-            <Icon icon="material-symbols:close-rounded" class="text-[1rem]"></Icon>
+            <Icon icon={icons["close-rounded"]} class="iconify iconify--material-symbols text-[1rem]"></Icon>
         </button>
     {/if}
 </div>
@@ -170,7 +171,7 @@ onMount(() => {
 <button on:click={togglePanel} on:pointerenter={prefetchSearchIndex}
         aria-label={i18n(I18nKey.search)} aria-controls="search-panel" aria-expanded="false" id="search-switch"
         class="btn-plain scale-animation lg:!hidden rounded-lg w-11 h-11 active:scale-90">
-    <Icon icon="material-symbols:search" class="text-[1.25rem]"></Icon>
+    <Icon icon={icons["search"]} class="iconify iconify--material-symbols text-[1.25rem]"></Icon>
 </button>
 
 <!-- search panel -->
@@ -182,7 +183,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
       bg-black/[0.04] hover:bg-black/[0.06] focus-within:bg-black/[0.06]
       dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
   ">
-        <Icon icon="material-symbols:search" class="absolute left-3 text-[1.25rem] pointer-events-none transition text-[var(--secondary-text)]"></Icon>
+        <Icon icon={icons["search"]} class="iconify iconify--material-symbols absolute left-3 text-[1.25rem] pointer-events-none transition text-[var(--secondary-text)]"></Icon>
         <input bind:this={mobileInput}
                type="search"
                aria-label={i18n(I18nKey.search)}
@@ -195,7 +196,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
         >
         {#if keywordMobile}
             <button type="button" class="clear-btn" aria-label="清空搜索" on:click={() => clearKeyword(false)}>
-                <Icon icon="material-symbols:close-rounded" class="text-[1rem]"></Icon>
+                <Icon icon={icons["close-rounded"]} class="iconify iconify--material-symbols text-[1rem]"></Icon>
             </button>
         {/if}
     </div>
@@ -215,7 +216,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
                class:is-active={i === activeIndex}
                on:click={closePanel}>
                 <div class="transition text-90 inline-flex items-center gap-1 font-bold group-hover:text-[var(--btn-content)]">
-                    {item.title}<Icon icon="fa6-solid:chevron-right" class="transition text-[0.72rem] translate-x-0.5 text-[var(--btn-content)]"></Icon>
+                    {item.title}<Icon icon={icons["chevron-right"]} class="iconify iconify--fa6-solid transition text-[0.72rem] translate-x-0.5 text-[var(--btn-content)]"></Icon>
                 </div>
                 {#if item.category || item.date}
                     <div class="text-xs text-50 mt-0.5">{[item.category, item.date].filter(Boolean).join(" · ")}</div>

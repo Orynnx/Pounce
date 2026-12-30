@@ -1,5 +1,7 @@
 import { profileName } from "./profile.mjs";
-import { cpSync, readdirSync, readFileSync, existsSync, mkdirSync, rmSync, statSync, watch } from "node:fs";
+import { icons as material } from "@iconify-json/material-symbols";
+import { icons as solid } from "@iconify-json/fa6-solid";
+import { writeFileSync, cpSync, readdirSync, readFileSync, existsSync, mkdirSync, rmSync, statSync, watch } from "node:fs";
 import { spawn } from "node:child_process";
 import { join, resolve } from "node:path";
 
@@ -41,6 +43,20 @@ for (const [from, to] of inputs) {
     }));
   }
 }
+// 只把导航用到的图标写入构建目录，避免浏览器下载整套图标或请求外部 API。
+const navIcons = {};
+for (const [set, names] of [
+  [material, ["search", "close-rounded", "wb-sunny-outline-rounded", "dark-mode-outline-rounded", "radio-button-partial-outline"]],
+  [solid, ["chevron-right"]],
+]) {
+  for (const name of names) {
+    const icon = set.icons[name];
+    if (!icon) throw Error("Missing navigation icon: " + name);
+    navIcons[name] = { width: set.width, height: set.height, ...icon };
+  }
+}
+writeFileSync(join(cwd, "src/nav-icons.json"), JSON.stringify(navIcons));
+
 // Keep MiSans binaries out of Git. Copy only the subsets requested by fonts.css.
 const fontDir = join(cwd, "public/fonts/misans");
 const css = readFileSync(join(fontDir, "fonts.css"), "utf8");
