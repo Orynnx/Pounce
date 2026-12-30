@@ -50,9 +50,7 @@ export function createCrew(stage,active,workers,onRest) {
         sky.append(node);
         return {node,name,color,i,x:0,y:0,angle:i*2.4,icon:arrow};
     });
-    let frame=0,started=0,ending=0,last=0,origin,mouse,first=true,previousScroll=scrollY;
-    const pointer=e=>{mouse={x:e.clientX,y:e.clientY}};
-    window.addEventListener("pointermove",pointer,{passive:true});
+    let frame=0,started=0,ending=0,last=0,origin,first=true,previousScroll=scrollY;
     const bounded=p=>({x:Math.max(68,Math.min(innerWidth-68,p.x)),y:Math.max(88,Math.min(innerHeight-60,p.y))});
     function rest() {
         stage.removeAttribute("data-busy");
@@ -81,7 +79,14 @@ export function createCrew(stage,active,workers,onRest) {
         const dt=Math.max(1,Math.min(42,now-last));
         last=now;
         const age=now-started;
-        if (!active.size && !ending) ending=now;
+        if (!active.size && !ending) {
+            ending=now;
+            for (const a of team) {
+                a.from={x:a.x,y:a.y};
+                a.left=a.x<innerWidth/2;
+                a.vx=a.vy=0;
+            }
+        }
         const exit=ending?clamp((now-ending)/610):0;
         if (exit>=1) {
             sky.style.opacity="0";
@@ -90,7 +95,7 @@ export function createCrew(stage,active,workers,onRest) {
             onRest();
             return;
         }
-        sky.style.opacity=String(1-smooth(clamp((exit-.58)/.42)));
+        sky.style.opacity="1";
         const work=[];
         const sx=scrollX,sy=scrollY;
         let fx=0,fy=0,n=0;
@@ -131,15 +136,20 @@ export function createCrew(stage,active,workers,onRest) {
             if (r.tool!=="relay") r.job.group.style.color=best.color;
             else r.job.group.style.setProperty("--partner",best.color);
         }
-        const focus=bounded(ending ? mouse||origin : n?{x:fx/n,y:fy/n}:origin);
+        const focus=bounded(n?{x:fx/n,y:fy/n}:origin);
         const ring=(a,center,radius)=>{
-            const angle=a.angle+age*.0027+exit*1.45;
+            const angle=a.angle+age*.0027;
             return {x:center.x+Math.cos(angle)*radius,y:center.y+Math.sin(angle)*radius*.74};
         };
         for (const a of team) {
             const r=a.route;
             const working=r && r.until<=0;
-            if (working) {
+            if (ending) {
+                // 从收工位置向两侧散开，给光标后的姓名标签留足屏外距离。
+                const u=smooth(clamp(exit/.94));
+                a.x=mix(a.from.x,a.left ? -160 : innerWidth+160,u);
+                a.y=a.from.y+Math.sin(a.angle)*96*u;
+            } else if (working) {
                 const p=trace(r,r.t);
                 a.x=r.x+p.x; a.y=r.y+p.y;
                 a.vx=a.vy=0;
@@ -155,19 +165,19 @@ export function createCrew(stage,active,workers,onRest) {
                 a.x=mix(start.x,dest.x,u)+bow*.35;
                 a.y=mix(start.y,dest.y,u)+bow;
             } else {
-                // 空闲成员围绕下一处工位流动，保持间距。收工时沿鼠标短暂聚拢。
+                // 空闲成员围绕下一处工位流动，保持间距。
                 const center=age<260?origin:focus;
-                const goal=ring(a,center,(75+a.i*8)*(1-exit*.88));
+                const goal=ring(a,center,75+a.i*8);
                 let x=goal.x,y=goal.y;
                 for (const b of team) {
                     if (a===b) continue;
                     const d=dist(a,b)||1;
-                    const push=Math.max(0,(b.route?84:43)-d)*(1-exit)/d;
+                    const push=Math.max(0,(b.route?84:43)-d)/d;
                     x+=(a.x-b.x)*push; y+=(a.y-b.y)*push;
                 }
-                const gain=1-Math.exp(-dt/(ending?38:57));
-                a.vx=mix(a.vx,(x-a.x)/(ending?66:94),gain);
-                a.vy=mix(a.vy,(y-a.y)/(ending?66:94),gain);
+                const gain=1-Math.exp(-dt/57);
+                a.vx=mix(a.vx,(x-a.x)/94,gain);
+                a.vy=mix(a.vy,(y-a.y)/94,gain);
                 a.x+=a.vx*dt; a.y+=a.vy*dt;
             }
             const node=a.node;
@@ -185,6 +195,6 @@ export function createCrew(stage,active,workers,onRest) {
     }
     return {
         wake,busy:()=>!!frame,
-        dispose(){rest();cancelAnimationFrame(frame);window.removeEventListener("pointermove",pointer)}
+        dispose(){rest();cancelAnimationFrame(frame)}
     };
 }
