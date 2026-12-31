@@ -1,5 +1,5 @@
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-const phone = matchMedia("(max-width:767px)");
+export const phone: MediaQueryList = matchMedia("(max-width:767px)");
 const sheet = document.querySelector<HTMLDialogElement>("#p-drawer")!;
 const handle = sheet.querySelector<HTMLElement>(".sheet-handle")!;
 let motion: Animation | undefined;
@@ -44,7 +44,7 @@ function settle(close: boolean) {
   );
   motion.onfinish = finish;
 }
-export function showSheet() {
+export function showSheet(): void {
   sheet.showModal();
   sheet.style.transform = "translateY(105%)";
   const pane = sheet.querySelector<HTMLElement>("[data-pane]:not([hidden])")!;
@@ -54,7 +54,7 @@ export function showSheet() {
     : 0;
   settle(false);
 }
-export function hideSheet() {
+export function hideSheet(): void {
   if (sheet.open && sheet.classList.contains("visible-sheet")) settle(true);
 }
 sheet.addEventListener("cancel", (e) => {
@@ -107,10 +107,12 @@ handle.addEventListener("pointerup", release);
 handle.addEventListener("pointercancel", release);
 handle.addEventListener("lostpointercapture", release);
 
-export function makeContents(d: HTMLDialogElement) {
+export const tocSelector = "h2,h3";
+
+export function makeContents(d: HTMLDialogElement): void {
   const article = document.querySelector<HTMLElement>(".markdown-content")!;
   const pane = d.querySelector<HTMLElement>("[data-pane=toc]")!;
-  const headings = Array.from(article.querySelectorAll<HTMLElement>("h2,h3"));
+  const headings = Array.from(article.querySelectorAll<HTMLElement>(tocSelector));
   const rect = article.getBoundingClientRect();
   const fraction = Math.max(
     0,

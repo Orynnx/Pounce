@@ -49,7 +49,7 @@ const {
 
 <!-- Main content -->
 <div id="page-body" class="relative w-full z-30 pointer-events-none">
-    <!-- The pointer-events-none here prevent blocking the click event of the TOC -->
+    <!-- 外层不拦截点击，否则正文两侧的空白会挡住目录。 -->
     <div class="relative max-w-[var(--page-width)] mx-auto pointer-events-auto">
         <div id="main-grid" class="transition duration-700 w-full left-0 right-0 grid grid-cols-[17.5rem_auto] grid-rows-[auto_1fr_auto] lg:grid-rows-[auto]
     mx-auto gap-4 px-0 md:px-4"
@@ -57,10 +57,9 @@ const {
             <SideBar class="mb-4 row-start-2 row-end-3 col-span-2 lg:row-start-1 lg:row-end-2 lg:col-span-1 lg:max-w-[17.5rem] onload-animation" headings={headings}></SideBar>
 
             <main id="swup-container" class:list={["transition-swup-fade col-span-2", home ? "home-main" : "lg:col-span-1 overflow-hidden"]}>
+                <!-- 翻页时 page-turn.js 会移动 #content-wrapper。阅读工具放在外面，才不会跟着正文滑动。 -->
                 <slot name="tools" />
                 <div id="content-wrapper" class="onload-animation">
-                    <!-- the overflow-hidden here prevent long text break the layout-->
-                    <!-- make id different from windows.swup global property -->
                     <slot></slot>
                 </div>
             </main>

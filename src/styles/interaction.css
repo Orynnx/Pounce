@@ -28,7 +28,7 @@
   #top-row #navbar :is(.brand,.nav-link,.tools .btn-plain):is(:hover,:focus-visible),
   #top-row #navbar .nav-link[aria-current],
   #top-row #navbar .nav-item[data-open] .nav-link,
-  #top-row #navbar .tools .btn-plain[aria-expanded=true],
+  #top-row #navbar .tools .btn-plain[aria-expanded=true]:not(:where(#scheme-switch)),
   #top-row #navbar #search-bar:is(:hover,:focus-within),
   #top-row #navbar .subnav a:is(:hover,:focus-visible),
   #top-row #nav-dock:is(:hover,:focus-visible) {

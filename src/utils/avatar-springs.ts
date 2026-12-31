@@ -1,19 +1,39 @@
-import { Quaternion, Vector3 } from "three";
+import { type Object3D, Quaternion, Vector3, type Vector3Tuple } from "three";
+
+// 这两组元组的顺序与 GLB 中 Hair_Anchor.extras.spring15 的导出顺序一致。
+export interface HairConfig {
+	chains: [
+		name: string,
+		pivot: Vector3Tuple,
+		point: Vector3Tuple,
+		hz: number,
+		damping: number,
+		gain: Vector3Tuple,
+		limit: number,
+		parent?: number,
+	][];
+	contact: [cols: number[], rows: number[][], bounds: number[]];
+}
 
 // Spring15.py 的实时版本。模型携带各束发根、质量点、阻尼和额头接触约束。
-const vec = ([x, y, z]) => new Vector3(x, z, -y);
+const vec = ([x, y, z]: Vector3Tuple) => new Vector3(x, z, -y);
 const up = new Vector3(0, 1, 0);
-export function springHair(model, config) {
+export function springHair(
+	model: Object3D,
+	config: HairConfig,
+): (dt: number) => void {
 	const chains = config.chains.map(
 		([name, h, q, hz, damping, gain, limit, parent]) => {
-			const pivot = vec(h),
-				point = vec(q),
-				arm = point.clone().sub(pivot);
+			const pivot = vec(h);
+			const point = vec(q);
+			const arm = point.clone().sub(pivot);
 			const axis = arm
 				.clone()
 				.cross(vec([q[0] * 0.45, -1, q[2] * 0.22]).normalize());
+			const bone = model.getObjectByName(name);
+			if (!bone) throw new Error(`Avatar joint missing: ${name}`);
 			return {
-				bone: model.getObjectByName(name),
+				bone,
 				pivot,
 				point,
 				arm,
@@ -44,13 +64,13 @@ export function springHair(model, config) {
 	const values = new Float64Array(cols.length);
 	function contact() {
 		for (let j = 0; j < cols.length; j++) {
-			const c = cols[j],
-				v = chains[Math.floor(c / 3)].rotation;
+			const c = cols[j];
+			const v = chains[Math.floor(c / 3)].rotation;
 			values[j] = c % 3 === 0 ? v.x : c % 3 === 1 ? -v.z : v.y;
 		}
 		for (let pass = 0; pass < 5; pass++) {
-			let worst = 0,
-				plane;
+			let worst = 0;
+			let plane: (typeof planes)[number] | undefined;
 			for (const p of planes) {
 				let distance = p.b;
 				for (let j = 0; j < values.length; j++)
@@ -65,19 +85,19 @@ export function springHair(model, config) {
 				values[j] -= (worst * plane.row[j]) / plane.norm;
 		}
 		for (let j = 0; j < cols.length; j++) {
-			const c = cols[j],
-				v = chains[Math.floor(c / 3)].rotation;
+			const c = cols[j];
+			const v = chains[Math.floor(c / 3)].rotation;
 			v.setComponent([0, 2, 1][c % 3], c % 3 === 1 ? -values[j] : values[j]);
 		}
 	}
-	const pos = new Vector3(),
-		vel = new Vector3(),
-		force = new Vector3(),
-		torque = new Vector3();
-	const inv = new Quaternion(),
-		axis = new Vector3();
+	const pos = new Vector3();
+	const vel = new Vector3();
+	const force = new Vector3();
+	const torque = new Vector3();
+	const inv = new Quaternion();
+	const axis = new Vector3();
 	let previous = 0;
-	function apply(c) {
+	function apply(c: (typeof chains)[number]) {
 		const angle = c.rotation.length();
 		c.bone.quaternion.setFromAxisAngle(
 			axis.copy(c.rotation).normalize(),
@@ -86,10 +106,11 @@ export function springHair(model, config) {
 	}
 	return (dt) => {
 		if (dt < 0.0001) return;
-		const count = Math.max(4, Math.ceil(dt * 216)),
-			step = dt / count;
+		const count = Math.max(4, Math.ceil(dt * 216));
+		const step = dt / count;
 		for (const c of chains) {
-			const parent = chains[c.parent];
+			// 父骨索引从 0 开始，只有省略索引时才直接跟随头部。
+			const parent = c.parent === undefined ? undefined : chains[c.parent];
 			pos.copy(c.point);
 			inv.copy(model.quaternion);
 			if (parent) {

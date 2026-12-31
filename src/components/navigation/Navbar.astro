@@ -3,7 +3,7 @@ import { Icon } from "astro-icon/components";
 import { navBarConfig, profileConfig, siteConfig } from "../../config";
 import { LinkPresets } from "../../constants/link-presets";
 import { LinkPreset, type NavBarLink } from "../../types/config";
-import { activeNav, url } from "../../utils/url-utils";
+import { activeNav, pathsEqual, url } from "../../utils/url-utils";
 import { getCategoryList, getSortedPostsList } from "../../utils/content-utils";
 import LightDarkSwitch from "./LightDarkSwitch.svelte";
 import Search from "./Search.svelte";
@@ -11,6 +11,10 @@ import DisplaySettings from "../widget/DisplaySettings.svelte";
 import NavMenuPanel from "../widget/NavMenuPanel.astro";
 
 const className = Astro.props.class;
+// Swup 保留首次加载的顶栏。沿用这些入口的紧凑平板布局，避免按钮宽度随 CSS 打包顺序变化。
+const compactTools = ["/", "/about/", "/archive/", "/night-shift/"].some(
+    path => pathsEqual(Astro.url.pathname, url(path)),
+);
 const hasArticles = (await getSortedPostsList()).length > 0;
 const categories = hasArticles ? await getCategoryList() : [];
 const icons: Record<string, string> = {
@@ -62,7 +66,8 @@ let links: NavBarLink[] = navBarConfig.links.map(
                     <Icon name={profileConfig.links.find(item => item.url === link.url)?.icon || "fa6-solid:arrow-up-right-from-square"} class="text-xl" />
                 </a>
             ))}
-            <a href={url("/rss.xml")} aria-label="RSS" title="RSS" class="btn-plain rounded-lg h-11 w-11 hidden lg:flex">
+            <a href={url("/rss.xml")} aria-label="RSS" title="RSS"
+                class:list={["btn-plain rounded-lg h-11 w-11", compactTools ? "max-lg:!hidden lg:flex" : "hidden md:flex"]}>
                 <Icon name="fa6-solid:rss" class="text-lg" />
             </a>
             <!--<SearchPanel client:load>-->
@@ -180,37 +185,14 @@ let links: NavBarLink[] = navBarConfig.links.map(
 
 <script>
 import { activeNav } from "../../utils/url-utils";
+import { bindPanelDismissal, setPanelOpen } from "../../utils/nav-panels";
 
 function loadButtonScript() {
     const menuBtn = document.getElementById("nav-menu-switch");
     const menuPanel = document.getElementById("nav-menu-panel");
-    const closeMenu = () => {
-        menuPanel?.classList.add("float-panel-closed");
-        menuBtn?.setAttribute("aria-expanded", "false");
-    };
-
-    let settingBtn = document.getElementById("display-settings-switch");
-    document.addEventListener("keydown", event => {
-        if (event.key === "Escape" && settingBtn?.getAttribute("aria-expanded") === "true") {
-            document.getElementById("display-setting")?.classList.add("float-panel-closed");
-            settingBtn.setAttribute("aria-expanded", "false");
-            settingBtn.focus();
-        }
-    });
+    bindPanelDismissal();
     if (menuBtn && menuPanel) {
-        menuBtn.onclick = function () {
-            const closed = menuPanel.classList.toggle("float-panel-closed");
-            menuBtn.setAttribute("aria-expanded", String(!closed));
-        };
-        document.addEventListener("click", event => {
-            if (event.target instanceof Node && !menuBtn.contains(event.target)) closeMenu();
-        });
-        document.addEventListener("keydown", event => {
-            if (event.key === "Escape" && menuBtn.getAttribute("aria-expanded") === "true") {
-                closeMenu();
-                menuBtn.focus();
-            }
-        });
+        menuBtn.onclick = () => setPanelOpen("nav-menu-panel", menuPanel.inert);
     }
     const updateCurrent = () => {
         for (const link of document.querySelectorAll<HTMLAnchorElement>("#categories a, #tags a, .subnav a")) {
@@ -221,7 +203,7 @@ function loadButtonScript() {
             if (activeNav(location.pathname, link.pathname)) link.setAttribute("aria-current", "page");
             else link.removeAttribute("aria-current");
         }
-        closeMenu();
+        setPanelOpen("nav-menu-panel", false);
     };
     const item = document.querySelector<HTMLElement>("#navbar .nav-item:has(.subnav)");
     const trigger = item?.querySelector<HTMLAnchorElement>(".nav-link");

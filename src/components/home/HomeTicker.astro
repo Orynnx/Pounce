@@ -1,0 +1,145 @@
+---
+import { Icon } from "astro-icon/components";
+import { notes } from "@/personality";
+import { url } from "@utils/url-utils";
+
+interface Props {
+    paths: string[];
+}
+
+const { paths } = Astro.props;
+const messages = notes.filter(item=>item.text.trim()).map(({text,href})=>({
+    text, href: href?.startsWith("/") ? url(href) : href
+}));
+---
+
+{messages.length > 0 && <excerpt-ticker class="ticker panel">
+    <strong><span class="sound-bars" aria-hidden="true">{[1,2,3,4,5].map(() => <i />)}</span> 碎碎念</strong>
+    <a class="quote" aria-live="polite" aria-atomic="true" href={messages[0].href}><span>{messages[0].text}</span></a>
+    {messages.length > 1 && <button type="button" aria-label="下一句碎碎念" data-excerpts={JSON.stringify(messages)}>
+        <Icon name="material-symbols:refresh-rounded" /><span class="desktop-only">换一句</span>
+    </button>}
+    {paths.length > 1 && <a aria-label="随便逛逛" class="random" href={paths[0]} data-posts={JSON.stringify(paths)}>
+        <span class="die-stage" aria-hidden="true">
+            <span class="die">
+                {[[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]].map(face =>
+                    <span>{face.map(pip => <i style={`grid-area:${Math.ceil(pip / 3)}/${(pip-1)%3+1}`} />)}</span>
+                )}
+            </span>
+        </span> 随便逛逛
+    </a>}
+</excerpt-ticker>}
+
+<script>
+    class ExcerptTicker extends HTMLElement {
+        connectedCallback() {
+            const button = this.querySelector<HTMLButtonElement>("button[data-excerpts]");
+            const link = this.querySelector<HTMLAnchorElement>("a.quote");
+            const label = link?.querySelector("span");
+            if (!button?.dataset.excerpts || !link || !label) return;
+            const items: {href?:string; text:string}[] = JSON.parse(button.dataset.excerpts);
+            if (items.length < 2) return;
+            let index = items.findIndex(item => item.text === label.textContent);
+            button.onclick = () => {
+                // 跳过相邻的重复文案，全部相同时仍可切换链接。
+                const start = index;
+                do {
+                    index = (index + 1) % items.length;
+                } while (items[index].text === label.textContent && index !== start && start >= 0);
+                if (index === start) index = (start + 1) % items.length;
+                const item = items[index];
+                if (item.href) link.href = item.href;
+                else link.removeAttribute("href");
+                label.textContent = item.text;
+                if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+                const icon = button.querySelector("svg");
+                for (const el of [label,icon]) el?.getAnimations().forEach(a=>a.cancel());
+                label.animate([{opacity:.12,transform:"translateY(8px)"},{opacity:1,transform:"none"}],
+                    {duration:260,easing:"cubic-bezier(.2,.75,.25,1)"});
+                icon?.animate({transform:["rotate(0deg)","rotate(360deg)"]},
+                    {duration:420,easing:"cubic-bezier(.25,.7,.3,1)"});
+            };
+        }
+    }
+    if (!customElements.get("excerpt-ticker")) customElements.define("excerpt-ticker",ExcerptTicker);
+
+    const motionAllowed = matchMedia("(min-width:769px) and (prefers-reduced-motion:no-preference)");
+    function rollDie(event: Event) {
+        if (!motionAllowed.matches || !(event.target instanceof Element)) return;
+        const target = event.target.closest(".home .random");
+        if (!target || (event instanceof PointerEvent && event.pointerType === "touch")) return;
+        if (event instanceof MouseEvent && event.relatedTarget instanceof Node && target.contains(event.relatedTarget)) return;
+        const die = target.querySelector<HTMLElement>(".die");
+        if (!die || die.getAnimations().some(a => a.id === "die-toss")) return;
+        const faces = [[0,0],[0,-90],[90,0],[-90,0],[0,90],[0,180]];
+        const current = Number(die.dataset.face ?? 0);
+        const next = (current + 1 + Math.floor(Math.random() * 5)) % 6;
+        const pose = (index:number, turns = 0) =>
+            `rotateX(-16deg) rotateY(22deg) rotateX(${faces[index][0] + turns}deg) rotateY(${faces[index][1] - turns}deg)`;
+        die.dataset.face = String(next);
+        die.style.transform = pose(next);
+        die.animate({ transform:[pose(current), pose(next, 360)] }, { id:"die-toss", duration:620, easing:"cubic-bezier(.2,.58,.32,1)" });
+        die.parentElement?.animate([
+            {transform:"none"}, {transform:"translateY(-10px) rotate(-12deg)",offset:.33},
+            {transform:"translateY(1px) rotate(5deg)",offset:.68},
+            {transform:"translateY(-3px)",offset:.82}, {transform:"none"}
+        ], { duration:620, easing:"ease-in-out" });
+    }
+    document.addEventListener("pointerover", rollDie);
+    document.addEventListener("focusin", rollDie);
+
+    // 提前设置真实跳转地址，让 Swup 预取与新标签页打开同一篇文章。
+    function prepareRandomPost() {
+        const link = document.querySelector<HTMLAnchorElement>(".home a[data-posts]");
+        if (!link?.dataset.posts) return;
+        const paths: string[] = JSON.parse(link.dataset.posts);
+        if (paths.length) link.href = paths[Math.floor(Math.random() * paths.length)];
+    }
+    prepareRandomPost();
+    document.addEventListener("swup:page:view", prepareRandomPost);
+    window.addEventListener("pageshow", event => {
+        if (event.persisted) prepareRandomPost();
+    });
+    function refreshAfterOpen(event: MouseEvent) {
+        if (event.target instanceof Element && event.target.closest(".home a[data-posts]") &&
+            (event.button === 1 || event.ctrlKey || event.metaKey || event.shiftKey)) {
+            window.setTimeout(prepareRandomPost, 0);
+        }
+    }
+    document.addEventListener("auxclick", refreshAfterOpen);
+    document.addEventListener("click", refreshAfterOpen);
+</script>
+
+<style>
+    .ticker { border-radius:0 0 var(--radius-large) var(--radius-large); overflow:clip; }
+    .ticker button { display:grid; place-items:center; width:40px; aspect-ratio:1; font-size:1.35rem; }
+    .ticker, .ticker strong, .random { display:flex; align-items:center; }
+    .ticker { background:var(--deep); color:white; height:3.4rem; gap:1rem; padding-left:1.35rem; font-size:.93rem; white-space:nowrap; }
+    /* 圆角只裁切一次，防止深色底在边缘露出。 */
+    .ticker:has(> .random) {
+        background:linear-gradient(var(--deep) 0 0) left / calc(100% - var(--radius-large)) 100% no-repeat;
+    }
+    .ticker strong, .random { gap:.55rem; }
+    .ticker svg { font-size:1.4rem; }
+    .ticker strong svg { color:#f7d590; }
+    .ticker .quote { flex:1; overflow:hidden; text-overflow:ellipsis; }
+    .ticker button { flex-shrink:0; }
+    .random { background:var(--mist); color:var(--ink); font-weight:900; height:100%; padding:0 1.6rem; }
+    .random:hover { background:#f7d590; color:#203350; }
+    .desktop-only { display:none; }
+    @media(max-width:768px) {
+        .ticker { gap:.4rem; padding-left:.65rem; font-size:.82rem; }
+        .ticker .quote { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+        .ticker strong { gap:.15rem; }
+        .ticker button { width:36px; }
+        .random { padding:0 .8rem; font-size:0; gap:0; }
+    }
+    @media(min-width:769px) {
+        .desktop-only { display:inline; }
+        .ticker button { display:flex; align-items:center; width:auto; aspect-ratio:auto; height:100%; gap:.36rem; padding:0 .8rem; font-size:.88rem; }
+        .ticker button svg { font-size:1.12rem; }
+    }
+    .ticker .quote {min-width:0;flex:1;overflow:hidden;}
+    .ticker .quote:not([href]) {cursor:default}
+    .ticker .quote:not([href])::after {display:none}
+</style>

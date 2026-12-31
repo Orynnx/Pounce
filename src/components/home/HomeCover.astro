@@ -1,0 +1,203 @@
+---
+import { Image } from "astro:assets";
+import { Icon } from "astro-icon/components";
+import { homeCover, profileConfig, siteConfig } from "@/config";
+import { url } from "@utils/url-utils";
+
+const signature = profileConfig.bio?.match(/^(.+) ([^ ]+)\.$/);
+---
+
+<header class="cover">
+    <div class="masthead">
+        <p class:list={["slogan", { signature }]}>{signature ? <>{signature[1]}<br/>{signature[2]}<span>.</span></> : profileConfig.bio}</p>
+        <div class="intro">
+            <a class="author" aria-label="关于我" href={url("/about/")}>
+                <strong><span class="desktop-only">嗨，我是 </span>{profileConfig.name}</strong>
+                <span aria-hidden="true" class="tracks">{[0,1,2].map(() => <Icon name="fa6-solid:paw" />)}</span>
+                <span class="desktop-only about-link">关于我</span>
+                <Icon name="material-symbols:arrow-forward-rounded" />
+            </a>
+            {profileConfig.intro && <p class="desktop-only">{profileConfig.intro}</p>}
+        </div>
+    </div>
+    {siteConfig.banner.enable && (
+        homeCover.day.src === homeCover.night.src ? (
+            <div class="welcome">
+                <Image src={homeCover.day} alt="" loading="eager" />
+            </div>
+        ) : (
+            <sky-portrait class="welcome">
+                <Image src={homeCover.day} alt="" loading="eager" class="day" />
+                <Image src={homeCover.night} alt="" loading="eager" class="night" />
+                <button class="sky-switch" type="button" aria-label="切换封面昼夜">
+                    <Icon name="material-symbols:dark-mode-rounded" class="moon" />
+                    <Icon name="material-symbols:wb-sunny-rounded" class="sun" />
+                </button>
+            </sky-portrait>
+        )
+    )}
+</header>
+
+<script>
+    import { bouncePeriod } from "@utils/period";
+
+    // 昼夜按钮的点击由 src/utils/period.ts 处理。这里再绑一次，点一下就会切两次，回到原图。
+    class SkyPortrait extends HTMLElement {
+        private controller?: AbortController;
+        connectedCallback() {
+            this.controller?.abort();
+            this.controller = new AbortController();
+            const options = { signal: this.controller.signal, passive: true };
+            const desktop = matchMedia("(min-width:769px)");
+            const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+            let pointer: { x: number; y: number } | null = null;
+            let center: {x:number; y:number} | null = null;
+            let lastTime = 0;
+            let frame = 0;
+            const reset = () => {
+                pointer = null;
+                center = null;
+                lastTime = 0;
+                this.removeAttribute("data-preview");
+            };
+            const draw = (time: number) => {
+                frame = 0;
+                if (!pointer || !desktop.matches) return reset();
+                const rect = this.getBoundingClientRect();
+                // 用视口坐标平滑跟随，滚动时再换算到封面内部。
+                if (!center || reducedMotion.matches) center = { ...pointer };
+                const elapsed = lastTime ? Math.min(time - lastTime, 50) : 1000 / 60;
+                const follow = 1 - Math.exp(-elapsed / 48);
+                center.x += (pointer.x - center.x) * follow;
+                center.y += (pointer.y - center.y) * follow;
+                if (Math.hypot(pointer.x - center.x, pointer.y - center.y) > 0.25) {
+                    lastTime = time;
+                    frame = requestAnimationFrame(draw);
+                } else {
+                    center = { ...pointer };
+                    lastTime = 0;
+                }
+                const x = center.x - rect.left, y = center.y - rect.top;
+                // 让镜片从画面外进入，边缘由封面裁切。
+                const dx = Math.max(-x, x - rect.width, 0);
+                const dy = Math.max(-y, y - rect.height, 0);
+                if (Math.hypot(dx, dy) > 128) {
+                    this.removeAttribute("data-preview");
+                    return;
+                }
+                this.style.setProperty("--cx", x + "px");
+                this.style.setProperty("--cy", y + "px");
+                this.toggleAttribute("data-preview", true);
+            };
+            const schedule = () => {
+                if (pointer && !frame) frame = requestAnimationFrame(draw);
+            };
+            document.addEventListener("pointermove", event => {
+                if (!desktop.matches || event.pointerType === "touch") return;
+                if (event.target instanceof Element && event.target.closest("#display-setting,.subnav,#search-panel")) return reset();
+                pointer = { x: event.clientX, y: event.clientY };
+                schedule();
+            }, options);
+            window.addEventListener("scroll", schedule, options);
+            window.addEventListener("resize", schedule, options);
+            window.addEventListener("blur", reset, options);
+            document.addEventListener("pointerleave", reset, options);
+            document.addEventListener("pointercancel", reset, options);
+            options.signal.addEventListener("abort", () => {
+                cancelAnimationFrame(frame);
+                reset();
+            });
+        }
+        disconnectedCallback() {
+            this.controller?.abort();
+        }
+    }
+    if (!customElements.get("sky-portrait")) customElements.define("sky-portrait", SkyPortrait);
+
+    const motionAllowed = matchMedia("(min-width:769px) and (prefers-reduced-motion:no-preference)");
+    function animateSignature(event: Event) {
+        if (!motionAllowed.matches || !(event.target instanceof Element)) return;
+        if (event instanceof PointerEvent && event.pointerType === "touch") return;
+        const area = event.target.closest(".home .masthead");
+        if (!area || (event instanceof MouseEvent && event.relatedTarget instanceof Node && area.contains(event.relatedTarget))) return;
+        const dot = area.querySelector<HTMLElement>(".signature span");
+        if (dot) bouncePeriod(dot, event.type === "pointerout");
+    }
+    document.addEventListener("pointerover", animateSignature);
+    document.addEventListener("pointerout", animateSignature);
+    document.addEventListener("focusin", animateSignature);
+    motionAllowed.addEventListener("change", () => {
+        if (!motionAllowed.matches) document.querySelector(".signature span")?.getAnimations()
+            .find(a => a.id === "period-hop")?.cancel();
+    });
+</script>
+
+<style>
+    .cover {
+        border-radius:var(--radius-large);
+        overflow:clip;
+    }
+    .cover { display:grid; grid-template-columns:38% 62%; container-type:inline-size; background:var(--mist); }
+    .masthead { padding:3cqw; display:flex; flex-direction:column; justify-content:space-between; gap:2rem; }
+    .slogan { font:650 4cqw/1 var(--font-site); letter-spacing:-.035em; overflow-wrap:anywhere; }
+    .signature { font-size:8.45cqw; line-height:.96; letter-spacing:-.045em; }
+    .signature span { color:var(--signature-color); }
+    .author { display:flex; align-items:center; gap:.65rem; font-size:clamp(1rem,1.8cqw,1.4rem); font-weight:900; width:fit-content; }
+    .author svg { transform:rotate(-45deg); }
+    .author:hover { text-decoration:underline; }
+    .welcome { position:relative; min-height:28cqw; }
+    .welcome img { object-position:76% center; }
+    .sky-switch { display:grid; place-items:center; aspect-ratio:1; font-size:1.35rem; }
+    .sky-switch:hover { background:var(--deep); color:white; }
+    .welcome img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+    .night, .welcome .sun { display:none; }
+    .welcome[data-sky="night"], :global(.dark) .welcome:not([data-sky]) {
+        .night, .sun { display:block; }
+        .moon { display:none; }
+    }
+    .sky-switch { position:absolute; right:0; bottom:0; background:#f7d590; color:#111; width:42px; }
+    @media(max-width:768px) {
+        .cover { grid-template-columns:42% 58%; }
+        .masthead { padding:3.5cqw; gap:1.5rem; }
+        .welcome { min-height:46cqw; }
+        .welcome img { object-position:83% center; }
+        .signature { font-size:9cqw; }
+        .author { font-size:.95rem; }
+        .sky-switch { width:34px; }
+    }
+    .desktop-only { display:none; }
+    .cover:not(:has(.welcome)) { grid-template-columns:1fr; }
+    @media(min-width:769px) {
+        .desktop-only { display:inline; }
+        .masthead { padding:2.25cqw 3cqw; gap:1.45cqw; }
+        .signature { font-size:7.85cqw; }
+        .author { width:100%; gap:.35rem; font-size:clamp(1.1rem,1.8cqw,1.4rem); }
+        .author strong { font-weight:800; letter-spacing:-.03em; }
+        .author .about-link { font-size:.88rem; font-weight:600; margin-left:auto; }
+        .intro p.desktop-only { display:block; margin-top:.45rem; font-size:clamp(.875rem,1.32cqw,1rem); line-height:1.55; white-space:pre-line; overflow-wrap:anywhere; }
+        .author:hover { text-decoration:none; }
+        .author:hover .about-link { text-decoration:underline; }
+        .author svg { transform:none; font-size:1.1rem; }
+        .author:hover svg { transform:translateX(4px); }
+        .welcome { display:block; overflow:hidden; isolation:isolate; --lens:clamp(76px,8.5vw,126px); }
+        .welcome img { display:block; pointer-events:none; }
+        .welcome { --cut:circle(0 at var(--cx,50%) var(--cy,50%)); }
+        .welcome[data-preview] { --cut:circle(var(--lens) at var(--cx,50%) var(--cy,50%)); }
+        .welcome .night { z-index:1; clip-path:var(--cut); }
+        .welcome[data-sky="night"], :global(.dark) .welcome:not([data-sky]) {
+            .night { z-index:0; clip-path:none; }
+            .day { z-index:1; clip-path:var(--cut); }
+        }
+        .welcome[data-preview]::after {
+            content:""; position:absolute; z-index:2; pointer-events:none;
+            top:var(--cy,50%); left:var(--cx,50%); transform:translate(-50%,-50%);
+            width:calc(var(--lens) * 2); aspect-ratio:1; border-radius:50%;
+            border:2px solid #fff; box-shadow:0 1px 6px #152c5640;
+        }
+        .sky-switch { z-index:3; }
+        @media (hover:hover) and (pointer:fine) {
+            .sky-switch { display:none; }
+            .welcome[data-preview] { cursor:crosshair; }
+        }
+    }
+</style>

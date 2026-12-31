@@ -1,114 +1,66 @@
 import { type CollectionEntry, getCollection } from "astro:content";
-import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
-import { getCategoryUrl } from "@utils/url-utils.ts";
+import { categoryName, getCategoryUrl } from "@utils/url-utils.ts";
 
-// // Retrieve posts and sort them by publication date
+type Post = CollectionEntry<"posts">;
+
+function getVisiblePosts() {
+    return getCollection("posts", ({ data }) => !import.meta.env.PROD || !data.draft);
+}
+
 async function getRawSortedPosts() {
-	const allBlogPosts = await getCollection("posts", ({ data }) => {
-		return import.meta.env.PROD ? data.draft !== true : true;
-	});
-
-	const sorted = allBlogPosts.sort((a, b) => {
-		const dateA = new Date(a.data.published);
-		const dateB = new Date(b.data.published);
-		return dateA > dateB ? -1 : 1;
-	});
-	return sorted;
+    const posts = await getVisiblePosts();
+    // 同一天发布的文章保留集合中的先后顺序。
+    return posts.toSorted((a, b) => b.data.published.getTime() - a.data.published.getTime());
 }
 
-export async function getSortedPosts() {
-	const sorted = await getRawSortedPosts();
-
-	for (let i = 1; i < sorted.length; i++) {
-		sorted[i].data.nextSlug = sorted[i - 1].slug;
-		sorted[i].data.nextTitle = sorted[i - 1].data.title;
-	}
-	for (let i = 0; i < sorted.length - 1; i++) {
-		sorted[i].data.prevSlug = sorted[i + 1].slug;
-		sorted[i].data.prevTitle = sorted[i + 1].data.title;
-	}
-
-	return sorted;
+export async function getSortedPosts(): Promise<Post[]> {
+    const posts = await getRawSortedPosts();
+    // 相邻文章取决于本次排序，不能写回内容集合的原始数据。
+    return posts.map((post, i) => {
+        const newer = posts[i - 1];
+        const older = posts[i + 1];
+        return {
+            ...post,
+            data: {
+                ...post.data,
+                ...(newer && { nextSlug: newer.slug, nextTitle: newer.data.title }),
+                ...(older && { prevSlug: older.slug, prevTitle: older.data.title }),
+            },
+        };
+    });
 }
-export type PostForList = {
-	slug: string;
-	data: CollectionEntry<"posts">["data"];
-};
+
+export type PostForList = Pick<Post, "slug" | "data">;
 export async function getSortedPostsList(): Promise<PostForList[]> {
-	const sortedFullPosts = await getRawSortedPosts();
-
-	// delete post.body
-	const sortedPostsList = sortedFullPosts.map((post) => ({
-		slug: post.slug,
-		data: post.data,
-	}));
-
-	return sortedPostsList;
-}
-export type Tag = {
-	name: string;
-	count: number;
-};
-
-export async function getTagList(): Promise<Tag[]> {
-	const allBlogPosts = await getCollection<"posts">("posts", ({ data }) => {
-		return import.meta.env.PROD ? data.draft !== true : true;
-	});
-
-	const countMap: { [key: string]: number } = {};
-	allBlogPosts.forEach((post: { data: { tags: string[] } }) => {
-		new Set(post.data.tags).forEach((tag: string) => {
-			if (!countMap[tag]) countMap[tag] = 0;
-			countMap[tag]++;
-		});
-	});
-
-	// sort tags
-	const keys: string[] = Object.keys(countMap).sort((a, b) => {
-		return a.toLowerCase().localeCompare(b.toLowerCase());
-	});
-
-	return keys.filter(key => countMap[key] > 1).map((key) => ({ name: key, count: countMap[key] }));
+    return (await getRawSortedPosts()).map(({ slug, data }) => ({ slug, data }));
 }
 
-export type Category = {
-	name: string;
-	count: number;
-	url: string;
-};
+export type Tag = { name: string; count: number };
+export type Category = { name: string; count: number; url: string };
 
-export async function getCategoryList(): Promise<Category[]> {
-	const allBlogPosts = await getCollection<"posts">("posts", ({ data }) => {
-		return import.meta.env.PROD ? data.draft !== true : true;
-	});
-	const count: { [key: string]: number } = {};
-	allBlogPosts.forEach((post: { data: { category: string | null } }) => {
-		if (!post.data.category) {
-			const ucKey = i18n(I18nKey.uncategorized);
-			count[ucKey] = count[ucKey] ? count[ucKey] + 1 : 1;
-			return;
-		}
+function alphabetical(counts: Map<string, number>): Tag[] {
+    return Array.from(counts, ([name, count]) => ({ name, count }))
+        .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+}
 
-		const categoryName =
-			typeof post.data.category === "string"
-				? post.data.category.trim()
-				: String(post.data.category).trim();
+export async function getTagList(posts?: readonly Post[]): Promise<Tag[]> {
+    const counts = new Map<string, number>();
+    for (const { data } of posts ?? await getVisiblePosts()) {
+        for (const tag of new Set(data.tags)) {
+            counts.set(tag, (counts.get(tag) ?? 0) + 1);
+        }
+    }
+    return alphabetical(counts).filter(tag => tag.count > 1);
+}
 
-		count[categoryName] = count[categoryName] ? count[categoryName] + 1 : 1;
-	});
-
-	const lst = Object.keys(count).sort((a, b) => {
-		return a.toLowerCase().localeCompare(b.toLowerCase());
-	});
-
-	const ret: Category[] = [];
-	for (const c of lst) {
-		ret.push({
-			name: c,
-			count: count[c],
-			url: getCategoryUrl(c),
-		});
-	}
-	return ret;
+export async function getCategoryList(posts?: readonly Post[]): Promise<Category[]> {
+    const counts = new Map<string, number>();
+    for (const { data } of posts ?? await getVisiblePosts()) {
+        const name = data.category ? data.category.trim() : categoryName(null);
+        counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    return alphabetical(counts).map(category => ({
+        ...category,
+        url: getCategoryUrl(category.name),
+    }));
 }

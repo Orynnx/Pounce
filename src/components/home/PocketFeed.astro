@@ -1,0 +1,44 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { homeAutoCover } from "@/config";
+import { getDir, getPostUrlBySlug } from "@utils/url-utils";
+import PrintCover from "@components/article/PrintCover.astro";
+import ImageWrapper from "@components/misc/ImageWrapper.astro";
+import { autoCover } from "./home-feed";
+
+interface Props {
+    posts: CollectionEntry<"posts">[];
+}
+
+const { posts } = Astro.props;
+const aspects = [1.04, 1.52, .88, 1.22, 1.35, .98];
+
+function formatTitle(title: string) {
+    return title.replaceAll("-", "‑").replace(/，\s*/, "\n")
+        .replace(/[\p{Script=Han}]{2,4}$/u, word => Array.from(word).join("\u2060"));
+}
+---
+
+<pocket-feed data-pagefind-ignore>
+    <div class="p-filter">
+        {["全部", ...new Set(posts.map(post => post.data.category).filter(Boolean))].map((name, i) =>
+            <button aria-pressed={i === 0}>{name}</button>
+        )}
+    </div>
+    <div class="p-stream">
+        {posts.map((post, index) => {
+            const { slug, id, data } = post;
+            const generated = autoCover(post, true);
+            const textCover = generated && homeAutoCover === "balanced" && data.autoCover == null && index % 4 === 1;
+            return (
+                <a href={getPostUrlBySlug(slug)} data-type={data.category} style={`--aspect:${aspects[index % aspects.length]}`}>
+                    {data.image && <ImageWrapper src={data.image} basePath={"content/posts/" + getDir(id)} class="p-photo" />}
+                    {textCover && <div class="p-type">{formatTitle(data.title)}</div>}
+                    {generated && !textCover && <PrintCover slug={slug} title={data.title} category={data.category} />}
+                    {!textCover && <strong>{data.title}</strong>}
+                    <small>{data.category}<time>{data.published.toISOString().slice(5, 10).replace("-", " / ")}</time></small>
+                </a>
+            );
+        })}
+    </div>
+</pocket-feed>

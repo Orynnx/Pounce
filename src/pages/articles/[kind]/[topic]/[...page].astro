@@ -19,14 +19,17 @@ export const getStaticPaths = (async ({ paginate }) => {
         add("category", categoryName(post.data.category));
         for (const tag of new Set(post.data.tags)) add("topic", tag);
     }
-    return [...groups.values()].filter(g => g.kind === "category" || g.entries.length > 1).flatMap(({kind, name, entries}) =>
+    // 只有至少两篇文章共用的标签才会生成主题页。卡片使用同一批标签。
+    const visible = [...groups.values()].filter(g => g.kind === "category" || g.entries.length > 1);
+    const topics = visible.filter(g => g.kind === "topic").map(g => g.name);
+    return visible.flatMap(({kind, name, entries}) =>
         paginate(entries, {
-            pageSize:PAGE_SIZE, params:{kind, topic:topicKey(name)}, props:{name},
+            pageSize:PAGE_SIZE, params:{kind, topic:topicKey(name)}, props:{name, topics},
         })
     );
 }) satisfies GetStaticPaths;
 
-const { page, name } = Astro.props;
+const { page, name, topics } = Astro.props;
 const base = `/articles/${Astro.params.kind}/${Astro.params.topic}/`;
 ---
 <MainGridLayout title={name}>
@@ -35,7 +38,7 @@ const base = `/articles/${Astro.params.kind}/${Astro.params.topic}/`;
         <span>{page.total} 篇{Astro.params.kind === "topic" ? "相关文章" : "文章"}</span>
         <a href={url("/articles/")}>全部文章 →</a>
     </header>
-    <PostPage page={page} />
+    <PostPage page={page} topics={topics} />
     {page.lastPage > 1 && <Pagination page={page} base={base} class="mx-auto" />}
 </MainGridLayout>
 <style>

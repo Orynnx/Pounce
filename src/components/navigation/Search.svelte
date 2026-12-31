@@ -10,11 +10,13 @@ import {
 	type SiteSearchHit,
 } from "@utils/site-search";
 import { onMount } from "svelte";
+import { setPanelOpen } from "@utils/nav-panels";
 
-let keywordDesktop = "";
-let keywordMobile = "";
+let keyword = "";
 let result: SiteSearchHit[] = [];
 let activeQuery = "";
+// 防抖时保留原来的列表，只有与输入相符的已完成查询才能被选中。
+let resultQuery = "";
 let activeIndex = -1;
 let isSearching = false;
 let loadError = false;
@@ -23,31 +25,33 @@ let seq = 0;
 let desktopInput: HTMLInputElement;
 let mobileInput: HTMLInputElement;
 let panelEl: HTMLDivElement;
+let restoringFocus = false;
 
 const isDesktopView = () =>
 	typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
 
-const closePanel = () => {
-	panelEl?.classList.add("float-panel-closed");
-	document.getElementById("search-switch")?.setAttribute("aria-expanded", "false");
-	activeIndex = -1;
-};
+const closePanel = () => setPanelOpen("search-panel", false);
+const openPanel = () => setPanelOpen("search-panel", true);
 
-const openPanel = () => {
-	panelEl?.classList.remove("float-panel-closed");
-	document.getElementById("search-switch")?.setAttribute("aria-expanded", "true");
-};
+function cancelSearch() {
+    window.clearTimeout(debounceTimer);
+    seq++;
+    activeIndex = -1;
+    isSearching = false;
+}
 
-const togglePanel = () => {
-	const wasClosed = panelEl?.classList.contains("float-panel-closed");
-	if (wasClosed) {
-		prefetchSearchIndex();
-		openPanel();
-		requestAnimationFrame(() => mobileInput?.focus());
-	} else {
-		closePanel();
-	}
-};
+function togglePanel() {
+    if (!panelEl.inert) {
+        closePanel();
+        return;
+    }
+    prefetchSearchIndex();
+    openPanel();
+    if (keyword.trim()) runSearch(keyword, false);
+    requestAnimationFrame(() => {
+        if (!panelEl.inert) mobileInput?.focus();
+    });
+}
 
 async function runSearch(raw: string, desktop: boolean) {
 	const query = raw.trim();
@@ -65,12 +69,12 @@ async function runSearch(raw: string, desktop: boolean) {
 	}
 
 	isSearching = true;
-	if (desktop) openPanel();
 
 	try {
 		const items = await loadSearchIndex();
 		if (id !== seq) return;
 		result = querySearchIndex(items, query);
+		resultQuery = query;
 	} catch {
 		if (id !== seq) return;
 		result = [];
@@ -81,27 +85,24 @@ async function runSearch(raw: string, desktop: boolean) {
 }
 
 function scheduleSearch(raw: string, desktop: boolean) {
-	window.clearTimeout(debounceTimer);
-	const query = raw.trim();
-	if (!query) {
-		runSearch("", desktop);
-		return;
-	}
-	activeQuery = query;
-	if (desktop) openPanel();
-	debounceTimer = window.setTimeout(() => runSearch(raw, desktop), 60);
+    // 输入一变化就让旧任务失效，防抖回调只算结果，不能重新打开已关闭的面板。
+    cancelSearch();
+    const query = raw.trim();
+    if (!query) {
+        runSearch("", desktop);
+        return;
+    }
+    activeQuery = query;
+    loadError = false;
+    isSearching = true;
+    if (desktop) openPanel();
+    debounceTimer = window.setTimeout(() => runSearch(raw, desktop), 60);
 }
 
 function clearKeyword(desktop: boolean) {
-	if (desktop) {
-		keywordDesktop = "";
-		runSearch("", true);
-		desktopInput?.focus();
-	} else {
-		keywordMobile = "";
-		runSearch("", false);
-		mobileInput?.focus();
-	}
+    keyword = "";
+    runSearch("", desktop);
+    (desktop ? desktopInput : mobileInput)?.focus();
 }
 
 function handleKeydown(e: KeyboardEvent, desktop: boolean) {
@@ -112,31 +113,43 @@ function handleKeydown(e: KeyboardEvent, desktop: boolean) {
 		else document.getElementById("search-switch")?.focus();
 		return;
 	}
-	if (!result.length) return;
-	if (e.key === "ArrowDown") {
+	if (isSearching || !result.length || resultQuery !== keyword.trim()) return;
+	if (e.key === "ArrowDown" || e.key === "ArrowUp") {
 		e.preventDefault();
 		openPanel();
-		activeIndex = (activeIndex + 1) % result.length;
-		panelEl?.querySelectorAll("a")[activeIndex]?.scrollIntoView({ block: "nearest" });
-	} else if (e.key === "ArrowUp") {
-		e.preventDefault();
-		activeIndex = activeIndex <= 0 ? result.length - 1 : activeIndex - 1;
-		panelEl?.querySelectorAll("a")[activeIndex]?.scrollIntoView({ block: "nearest" });
+		activeIndex = e.key === "ArrowDown"
+			? (activeIndex + 1) % result.length
+			: activeIndex <= 0 ? result.length - 1 : activeIndex - 1;
+		panelEl.querySelectorAll("a.search-item")[activeIndex]?.scrollIntoView({ block: "nearest" });
 	} else if (e.key === "Enter" && activeIndex >= 0) {
+		// 程序触发的 click 不受 inert 约束，关闭中的面板仍可能有布局框。
+		const link = panelEl.querySelectorAll<HTMLAnchorElement>("a.search-item")[activeIndex];
+		if (!link || link.closest("[inert]") || !link.getClientRects().length) return;
 		e.preventDefault();
-		panelEl?.querySelectorAll<HTMLAnchorElement>("a")[activeIndex]?.click();
+		link.click();
 	}
 }
 
 onMount(() => {
-	const onPageView = () => {
-		closePanel();
-	};
-	document.addEventListener("swup:page:view", onPageView);
-	return () => {
-		window.clearTimeout(debounceTimer);
-		document.removeEventListener("swup:page:view", onPageView);
-	};
+    const panel = panelEl;
+    // 输入框原有的 Escape 逻辑优先，结果链接和重试按钮也应能回到搜索入口。
+    function escapePanel(event: KeyboardEvent) {
+        if (event.key !== "Escape" || event.defaultPrevented) return;
+        event.preventDefault();
+        closePanel();
+        restoringFocus = true;
+        (isDesktopView() ? desktopInput : document.getElementById("search-switch"))?.focus();
+        restoringFocus = false;
+    }
+    panel.addEventListener("keydown", escapePanel);
+    panel.addEventListener("panel:close", cancelSearch);
+    document.addEventListener("swup:page:view", closePanel);
+    return () => {
+        cancelSearch();
+        panel.removeEventListener("keydown", escapePanel);
+        panel.removeEventListener("panel:close", cancelSearch);
+        document.removeEventListener("swup:page:view", closePanel);
+    };
 });
 </script>
 
@@ -150,17 +163,18 @@ onMount(() => {
            type="search"
            aria-label={i18n(I18nKey.search)}
            placeholder={i18n(I18nKey.search)}
-           bind:value={keywordDesktop}
+           bind:value={keyword}
            on:focus={() => {
+               if (restoringFocus) return;
                prefetchSearchIndex();
-               if (keywordDesktop.trim()) runSearch(keywordDesktop, true);
+               if (keyword.trim()) { openPanel(); runSearch(keyword, true); }
            }}
            on:input={(e) => scheduleSearch((e.currentTarget as HTMLInputElement).value, true)}
            on:keydown={(e) => handleKeydown(e, true)}
            class="search-input transition-all pl-10 pr-8 text-sm bg-transparent outline-0
          h-full w-40 active:w-60 focus:w-60 text-[var(--ink)]"
     >
-    {#if keywordDesktop}
+    {#if keyword}
         <button type="button" class="clear-btn" aria-label="清空搜索" on:click={() => clearKeyword(true)}>
             <Icon icon={icons["close-rounded"]} class="iconify iconify--material-symbols text-[1rem]"></Icon>
         </button>
@@ -175,7 +189,7 @@ onMount(() => {
 </button>
 
 <!-- search panel -->
-<div bind:this={panelEl} id="search-panel" class="float-panel float-panel-closed search-panel absolute md:w-[30rem]
+<div inert bind:this={panelEl} id="search-panel" class="float-panel float-panel-closed search-panel absolute md:w-[30rem]
 top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
 
     <!-- search bar inside panel for phone/tablet -->
@@ -188,13 +202,13 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
                type="search"
                aria-label={i18n(I18nKey.search)}
                placeholder={i18n(I18nKey.search)}
-               bind:value={keywordMobile}
+               bind:value={keyword}
                on:focus={prefetchSearchIndex}
                on:input={(e) => scheduleSearch((e.currentTarget as HTMLInputElement).value, false)}
                on:keydown={(e) => handleKeydown(e, false)}
                class="search-input pl-10 pr-9 w-full h-full text-sm bg-transparent outline-0 text-[var(--ink)]"
         >
-        {#if keywordMobile}
+        {#if keyword}
             <button type="button" class="clear-btn" aria-label="清空搜索" on:click={() => clearKeyword(false)}>
                 <Icon icon={icons["close-rounded"]} class="iconify iconify--material-symbols text-[1rem]"></Icon>
             </button>
@@ -211,6 +225,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
     {:else}
         {#each result as item, i (item.url)}
             <a href={item.url}
+               inert={resultQuery !== activeQuery}
                class="search-item transition first-of-type:mt-2 lg:first-of-type:mt-0 group block
        rounded-[var(--radius-medium)] text-lg px-3 py-2 hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)]"
                class:is-active={i === activeIndex}

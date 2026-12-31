@@ -1,0 +1,418 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { Icon } from "astro-icon/components";
+import { categoryIcons } from "@/personality";
+import { PAGE_SIZE } from "@constants/constants";
+import { readingDuration } from "@i18n/translation";
+import { getDir, getPostUrlBySlug, getTagUrl, url } from "@utils/url-utils";
+import PrintCover from "@components/article/PrintCover.astro";
+import TurnTile from "@components/effects/TurnTile.astro";
+import ImageWrapper from "@components/misc/ImageWrapper.astro";
+import { autoCover, getHomeFeed } from "./home-feed";
+
+interface Props {
+    posts: CollectionEntry<"posts">[];
+}
+
+const { posts } = Astro.props;
+const { cards, lowerRows, highlights, popular, tagIndex, years } = await getHomeFeed(posts);
+const [lead] = highlights;
+const coverPath = (id: string) => "content/posts/" + getDir(id);
+const date = (value: Date) => value.toISOString().slice(0, 10);
+// 把中文摘要末尾几个字放在同一行，避免末行只剩一个字。
+const words = new Intl.Segmenter("zh", { granularity: "word" });
+function excerptParts(text: string) {
+    if (!/\p{Script=Han}[。！？…」』]*$/u.test(text)) return [text, ""];
+    const start = words.segment(text).containing(Math.max(0, text.length - 5))?.index ?? 0;
+    return [text.slice(0, start), text.slice(start)];
+}
+---
+
+<div class:list={["columns", { empty: !cards.length, solo: posts.length === 1, compact: lowerRows < 2 }]}
+    style={`--rows:${Math.max(1, lowerRows)}`}>
+    {cards.length > 0 && <section aria-label="文章列表" class="reading">
+        <nav class="filters panel" aria-label="分类浏览">
+            <h2 class="current">最新文章</h2>
+            <div class="category-strip">
+                {popular.map(category => <a href={category.url}>{category.name}<Icon name={"material-symbols:" + (categoryIcons[category.name] || "folder-rounded")} /></a>)}
+            </div>
+            <a class="more" href={url("/articles/")}>全部 <Icon name="material-symbols:arrow-forward-rounded" /></a>
+        </nav>
+        <div class="cards">
+            {cards.map(({ post: { id, slug, data, body }, illustrated, slot, left, layout, minutes }) => (
+                <article
+                    style={slot ? `--slot:${slot}` : undefined}
+                    data-topics={JSON.stringify(data.tags)}
+                    class:list={["panel", { plain: !illustrated, "left-column": left, tall: layout === "tall", wide: layout === "wide" }]}
+                >
+                    <a class="book" href={getPostUrlBySlug(slug)}>
+                        <TurnTile />
+                        {data.image && <ImageWrapper src={data.image} basePath={coverPath(id)} class="thumb" />}
+                        {!data.image && illustrated && <PrintCover slug={slug} title={data.title} category={data.category} />}
+                        <div class="copy">
+                            <div class="meta">
+                                <span>{data.category || "未分类"}{data.sample && " · 示例"}</span>
+                                <span class="duration"><time datetime={date(data.published)}>{date(data.published)}</time><span>{readingDuration(minutes)} <Icon name="material-symbols:arrow-forward-rounded" /></span></span>
+                            </div>
+                            <h2>{data.title}</h2>
+                            {(!illustrated || ((layout === "lead" || layout === "wide") && data.description)) &&
+                                <p class:list={{ "desktop-only": illustrated }}>{excerptParts(data.description || body?.slice(0, 110) || "").map((part, i) => i ? <span class="ending">{part}</span> : part)}</p>}
+                        </div>
+                    </a>
+                    {data.tags.length > 0 && <div class="labels">
+                        {data.tags.filter(tag => tagIndex.some(t => t.name === tag)).slice(0, 3).map(tag => <a href={getTagUrl(tag)}># {tag}</a>)}
+                    </div>}
+                </article>
+            ))}
+        </div>
+        {posts.length > PAGE_SIZE && <a class="continue panel" href={url("/articles/2/")}>更早的文章 →</a>}
+    </section>}
+    {posts.length > 0 && <aside>
+    {lead && <div class="feature" aria-live="polite">
+        {highlights.map(({id, slug, data, body}, index) => (
+            <a href={getPostUrlBySlug(slug)} data-topics={JSON.stringify(data.tags)} class="slide book" data-cover={data.image || autoCover(highlights[index], false) ? "yes" : "no"} hidden={index !== 0}>
+                {highlights.length === 1 && <TurnTile />}
+                {data.image && <ImageWrapper src={data.image} basePath={coverPath(id)} class="photo" />}
+                {autoCover(highlights[index], false) && <PrintCover placement="photo" slug={slug} title={data.title} category={data.category} />}
+                <div class="caption">
+                    <span>{data.sample ? "精选示例" : "精选文章"}</span>
+                    <h2>{data.title}</h2>
+                    {!data.image && !autoCover(highlights[index], false) && <p>{data.description || body?.slice(0, 110)}</p>}
+                </div>
+            </a>
+        ))}
+        {highlights.length > 1 && <featured-controls class="controls">
+            <button type="button" aria-label="上一篇精选" data-step="-1"><Icon name="material-symbols:chevron-left-rounded" /></button>
+            <button type="button" aria-label="下一篇精选" data-step="1"><Icon name="material-symbols:chevron-right-rounded" /></button>
+        </featured-controls>}
+    </div>}
+
+        {posts.length > 2 && <div class="side-stack">
+        {tagIndex.length > 0 && <section class="side panel">
+            <h2><Icon name="material-symbols:tag-rounded" /> 按主题浏览</h2>
+            <topic-index>
+                <nav class="cloud" aria-label="文章主题">
+                    {tagIndex.slice(0, 12).map(tag => <a href={getTagUrl(tag.name)} data-topic={tag.name} aria-label={tag.name + "，" + tag.count + "篇"}><span>{tag.name}</span><sup>{tag.count}</sup></a>)}
+                </nav>
+                {tagIndex.length > 12 && <details class="extra-tags">
+                    <summary>更多主题（{tagIndex.length - 12}）</summary>
+                    <div class="cloud">
+                        {tagIndex.slice(12).map(tag => <a href={getTagUrl(tag.name)} data-topic={tag.name} aria-label={tag.name + "，" + tag.count + "篇"}><span>{tag.name}</span><sup>{tag.count}</sup></a>)}
+                    </div>
+                </details>}
+            </topic-index>
+        </section>}
+        {years.length > 0 && <section class="side panel">
+            <h2><Icon name="material-symbols:calendar-month-rounded" /> 按年浏览</h2>
+            {years.map(({ year, count, months }) => <a class="year" href={url(`/archive/?year=${year}`)}>
+                <strong>{year}</strong>
+                <span class="months" aria-hidden="true">
+                    {months.map((n, i) => (
+                        <i
+                            style={`--i:${i};--height:${n ? 20 + n * 80 / Math.max(...months) : 8}%`}
+                            class:list={{ published: n > 0 }}
+                        />
+                    ))}
+                </span>
+                <span>{count} 篇</span>
+            </a>)}
+        </section>}
+        </div>}
+    </aside>}
+</div>
+
+<script>
+    class FeaturedControls extends HTMLElement {
+        connectedCallback() {
+            for (const button of this.querySelectorAll<HTMLButtonElement>("button[data-step]")) {
+                button.onclick = () => {
+                    const slides = Array.from(this.parentElement!.querySelectorAll<HTMLElement>(".slide"));
+                    const active = slides.findIndex(slide => !slide.hidden);
+                    const next = (active + Number(button.dataset.step) + slides.length) % slides.length;
+                    slides.forEach((slide, i) => { slide.hidden = i !== next; });
+                };
+            }
+        }
+    }
+    if (!customElements.get("featured-controls")) customElements.define("featured-controls", FeaturedControls);
+
+    class TopicIndex extends HTMLElement {
+        constructor() {
+            super();
+            const highlight = (event: Event) => {
+                const target = event.type === "focusout" || event.type === "pointerleave" ? null : event.target;
+                const topic = target instanceof Element ? target.closest<HTMLElement>("[data-topic]")?.dataset.topic : null;
+                this.closest(".home")?.querySelectorAll<HTMLElement>("[data-topics]").forEach(card => {
+                    card.toggleAttribute("data-match", !!topic && JSON.parse(card.dataset.topics || "[]").includes(topic));
+                });
+            };
+            for (const type of ["pointerover", "pointerleave", "focusin", "focusout"]) {
+                this.addEventListener(type, highlight);
+            }
+        }
+    }
+    if (!customElements.get("topic-index")) customElements.define("topic-index", TopicIndex);
+    const panPhotos = matchMedia("(min-width:769px) and (hover:hover) and (prefers-reduced-motion:no-preference)");
+    document.addEventListener("pointermove", event => {
+        if (!panPhotos.matches || !(event.target instanceof Element)) return;
+        const photo = event.target.closest<HTMLElement>(".home .thumb,.home .photo");
+        if (!photo) return;
+        const bounds = photo.getBoundingClientRect();
+        photo.style.setProperty("--shift-x", (0.5 - (event.clientX - bounds.left) / bounds.width) * 5 + "%");
+        photo.style.setProperty("--shift-y", (0.5 - (event.clientY - bounds.top) / bounds.height) * 5 + "%");
+    }, { passive:true });
+
+    let stripObserver: ResizeObserver | undefined;
+    function fitCategoryStrip(strip: HTMLElement) {
+        const items = Array.from(strip.querySelectorAll<HTMLAnchorElement>(":scope > a"));
+        if (!items.length) return;
+        for (const item of items) item.hidden = false;
+        const style = getComputedStyle(strip);
+        const gap = parseFloat(style.columnGap || style.gap) || 0;
+        const available = strip.clientWidth;
+        let used = 0;
+        let overflowed = false;
+        for (const item of items) {
+            const width = item.getBoundingClientRect().width;
+            const next = used ? used + gap + width : width;
+            if (overflowed || next > available + 0.5) {
+                item.hidden = true;
+                overflowed = true;
+            } else {
+                used = next;
+            }
+        }
+    }
+    function initCategoryStrip() {
+        stripObserver?.disconnect();
+        const strip = document.querySelector<HTMLElement>(".home .category-strip");
+        if (!strip) return;
+        let lastWidth = -1;
+        const update = (force = false) => {
+            const width = strip.clientWidth;
+            if (!force && width === lastWidth) return;
+            lastWidth = width;
+            fitCategoryStrip(strip);
+        };
+        update(true);
+        stripObserver = new ResizeObserver(() => update(false));
+        stripObserver.observe(strip);
+        document.fonts?.ready.then(() => {
+            if (strip.isConnected) update(true);
+        });
+    }
+    initCategoryStrip();
+    document.addEventListener("swup:page:view", initCategoryStrip);
+</script>
+
+<style>
+    .feature, .cards article:not(.plain), .cards article:first-child {
+        border-radius:var(--radius-large);
+        overflow:clip;
+    }
+    .cards article:focus-within, .feature:focus-within { outline:2px solid var(--ink); outline-offset:2px; }
+    .reading, aside, article, .network { min-width:0; }
+    .feature { position:relative; background:var(--mist); }
+    .slide :global(.photo) { aspect-ratio:1.55; }
+    .caption { padding:1rem 1.15rem 1.3rem; font-weight:700; }
+    .caption span { font-size:.86rem; line-height:2rem; }
+    .caption h2 { margin-top:.45rem; font-size:1.3rem; line-height:1.35; letter-spacing:-.03em; overflow-wrap:anywhere; }
+    .feature { container-type:inline-size; }
+    .controls { position:absolute; right:.65rem; top:12px; display:flex; }
+    .slide[data-cover="yes"]:not([hidden]) ~ .controls { top:calc(100cqw / 1.55 + 12px); }
+    .controls button { display:grid; place-items:center; width:40px; aspect-ratio:1; font-size:1.35rem; }
+    .controls button:hover { background:var(--deep); color:white; }
+    @media(max-width:768px) {
+        .slide:hover h2, article>a:hover h2, .labels a:hover, .filters a:hover { text-decoration:underline; text-underline-offset:.15em; }
+    }
+    .filters, .filters a, .category-strip, .meta, .side h2, .year { display:flex; align-items:center; }
+    .side h2 { gap:.55rem; }
+    .columns { margin-top:1.8rem; display:grid; grid-template-columns:minmax(0,3fr) minmax(260px,1fr); gap:1.8rem; }
+    .filters { border-top:2px solid; height:4.4rem; gap:1.25rem; font-weight:700; white-space:nowrap; }
+    .current { font-size:1.6rem; letter-spacing:-.05em; }
+    .category-strip { flex:1; min-width:0; gap:1.25rem; overflow:hidden; }
+    .filters .category-strip a[hidden] { display:none; }
+    .more { flex-shrink:0; margin-left:auto; gap:.4rem; }
+    .cards { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); }
+    article { grid-column:span 3; background:var(--paper); display:flex; flex-direction:column; overflow-wrap:anywhere; }
+    article>a { flex:1; display:flex; flex-direction:column; }
+    article :global(.thumb) { aspect-ratio:1.9; }
+    article:nth-child(even):not(.plain) { display:grid; grid-template-rows:1fr auto auto; }
+    article:nth-child(even):not(.plain)>a { display:contents; }
+    article:nth-child(even) :global(.thumb) { grid-row:3; }
+    .copy { padding:1.35rem 1.5rem .7rem; }
+    .meta, .year { justify-content:space-between; }
+    .meta, .labels { font-size:.84rem; font-weight:600; }
+    .meta time { font-variant-numeric:tabular-nums; }
+    article h2 { font-size:clamp(1.2rem,2vw,1.65rem); font-weight:900; letter-spacing:-.04em; line-height:1.28; margin-top:.7rem; }
+    .labels { display:flex; gap:.7rem; flex-wrap:wrap; padding:0 1.5rem 1.4rem; opacity:.78; }
+    .plain { background:var(--mist); color:var(--ink); }
+    .plain:nth-child(even) { background:var(--deep); color:white; }
+    .plain p { margin:.7rem 0; font-size:.95rem; line-height:1.65; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+    article:last-child:nth-child(odd) { grid-column:1/-1; background:transparent; color:var(--ink); border-block:1px solid; }
+    .continue { display:block; padding:1rem 0; }
+    .side-stack { display:contents; }
+    .side { border-top:2px solid; margin-top:1.75rem; }
+    .side h2 { font-size:1.27rem; font-weight:900; padding:1rem 0; }
+    .cloud { display:flex; flex-wrap:wrap; gap:.65rem 1rem; font-weight:600; }
+    sup { margin-left:.2rem; }
+    .year { padding:.65rem 0; border-top:1px solid; }
+    .year strong { font-size:1.5rem; }
+    .empty { display:block; margin-top:0; }
+    .empty aside { display:grid; grid-template-columns:2fr 1fr 1fr; gap:1rem; margin-top:1.5rem; }
+    @media(max-width:900px) {
+        .columns { grid-template-columns:minmax(0,1fr) 235px; gap:1rem; }
+        .filters { gap:1rem; }
+        .copy { padding:1rem 1rem .75rem; }
+        .labels { padding:0 1rem 1rem; }
+    }
+    @media(max-width:768px) {
+        .columns, .empty aside { display:block; }
+        .columns { margin-top:1.2rem; }
+        .filters { height:3.7rem; font-size:.89rem; }
+        .current { font-size:1.2rem; }
+        .category-strip { gap:.8rem; }
+        aside { margin-top:1.4rem; }
+    }
+    @media(max-width:540px) {
+        .cards { display:block; }
+        article:nth-child(even):not(.plain) { display:flex; }
+        article:nth-child(even):not(.plain)>a { display:flex; }
+    }
+    @media(max-width:768px) {
+        .feature { margin-bottom:1rem; }
+    }
+    .desktop-only { display:none; }
+    .filters h2 { font-weight:inherit; }
+    @media(min-width:769px) {
+        .desktop-only { display:inline; }
+        .columns:not(.empty) {
+            --gutter:1.25rem;
+            grid-template-columns:repeat(2,minmax(0,1.25fr)) minmax(245px,1fr);
+            grid-template-rows:auto auto repeat(var(--rows),min-content) 1fr;
+            column-gap:var(--gutter); row-gap:0; margin-top:1.5rem;
+        }
+        .columns:not(.empty) :is(.reading,.cards,aside) { display:contents; }
+        .columns:not(.empty) .side-stack { display:block; grid-area:3/3/-1/4; margin-top:var(--gutter); }
+        .side-stack .side:first-child { margin-top:0; }
+        .filters { grid-area:1/1/2/3; }
+        .continue { grid-column:1/3; }
+        .filters { height:3.9rem; gap:1.45rem; }
+        .feature { background:var(--deep); color:white; }
+        .columns:not(.empty) .feature { grid-area:1/3/3/4; display:grid; grid-template-rows:1fr auto; }
+        .columns:not(.empty) .slide:not([hidden]) { display:grid; grid-area:1/1/3/2; grid-template-rows:subgrid; }
+        .columns:not(.empty) .slide :global(.photo) { grid-area:1/1; min-height:8rem; aspect-ratio:auto; }
+        .columns:not(.empty) .slide :global(.photo img) { position:absolute; inset:0; }
+        .columns:not(.empty) .caption { grid-area:2/1; }
+        .columns:not(.empty) .feature .controls { position:absolute; inset:12px 12px auto auto; }
+        .caption span { color:#ffda8d; }
+        .caption h2 { font-size:1.45rem; }
+        .controls button:hover { background:var(--mist); color:var(--ink); }
+        .cards article { background:var(--paper); color:var(--ink); }
+        .cards article:first-child { grid-area:2/1/3/3; min-height:14rem; background:var(--mist); }
+        .cards article:first-child:not(.plain) { min-height:11.5rem; display:grid; grid-template-columns:subgrid; }
+        .cards article:first-child:not(.plain)>a { display:grid; grid-column:1/-1; grid-template-columns:subgrid; }
+        .cards article:nth-child(even):not(.plain) { display:flex; }
+        .cards article:first-child :global(.thumb) { grid-area:1/1; aspect-ratio:auto; }
+        .cards article:first-child :global(.thumb img) { position:absolute; inset:0; }
+        .cards article:first-child .copy p { display:block; font-size:.925rem; line-height:1.6; margin-top:.75rem; text-wrap:pretty; }
+        .cards article:first-child h2 { font-size:clamp(1.4rem,2vw,1.9rem); }
+        .cards article:not(:first-child) { grid-column:span 1; margin-top:var(--gutter); }
+        .cards article.tall:not(.plain) { grid-template-rows:auto 1fr; }
+        .cards article.tall:not(.plain) :global(.thumb) { --image-corners:0 0 var(--curve) var(--curve); grid-row:2; aspect-ratio:auto; min-height:12rem; }
+        .cards article.tall:not(.plain) :global(.thumb img) { position:absolute; inset:0; }
+        .cards article:not(:first-child) h2 { font-size:1.3rem; font-weight:700; }
+        .cards article.plain:not(:first-child) { background:transparent; border-top:1px solid color-mix(in srgb,var(--ink) 35%,transparent); }
+        .cards article.plain:not(:first-child) .copy { padding-inline:0; }
+        .cards .labels { display:none; }
+        .cards article:first-child:not(.plain) .copy { align-self:center; padding:1.25rem 1.7rem 1.25rem .45rem; }
+        .cards article:first-child:not(.plain) .meta { font-weight:500; opacity:.8; }
+        .cards article:first-child:not(.plain) h2 { font-size:clamp(1.35rem,1.95vw,1.8rem); letter-spacing:-.025em; }
+        .cards article:first-child:not(.plain) .copy p { font-size:.9rem; line-height:1.7; opacity:.86; text-wrap:balance; }
+        .ending { display:inline-block; max-width:100%; vertical-align:bottom; }
+        .cards article:not(:first-child) .copy { padding-top:1.25rem; }
+        .cards article.plain:not(:first-child) .copy { padding-block:calc(1.25rem - 1px) 0; }
+        .cards .plain p { margin-bottom:0; }
+        .cards article:not(:first-child) .copy { padding-bottom:1.4rem; }
+        topic-index { display:block; }
+        .cloud { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 1.2rem; }
+        .cloud a {
+            display:flex; justify-content:space-between; align-items:center; gap:.5rem;
+            min-height:2.6rem; padding:.4rem 0; font-size:.96rem;
+            border-top:1px solid color-mix(in srgb,var(--ink) 16%, transparent);
+        }
+        .cloud a span { overflow-wrap:anywhere; }
+        .cloud sup { top:0; font:500 .85rem/1 var(--font-site); font-variant-numeric:tabular-nums; opacity:.75; }
+        .side :is(.cloud a,.year) {
+            position:relative; border-radius:0;
+            border-top:1px solid color-mix(in srgb,var(--ink) 19%,transparent);
+        }
+        .side :is(.cloud a,.year)::before {
+            content:""; position:absolute; top:-1px; left:0; width:100%; height:2px;
+            background:var(--btn-content); transform-origin:left; transform:scaleX(0);
+        }
+        .side :is(.cloud a,.year):is(:hover,:focus-visible) {color:var(--btn-content); text-decoration:none}
+        .side :is(.cloud a,.year):is(:hover,:focus-visible)::before {transform:scaleX(1)}
+        .cloud a:is(:hover,:focus-visible) sup {opacity:1}
+        @media(prefers-reduced-motion:no-preference) {
+            .side :is(.cloud a,.year) {transition:color .18s}
+            .side :is(.cloud a,.year)::before {transition:transform .24s cubic-bezier(.2,.75,.25,1)}
+        }
+        .extra-tags summary { cursor:pointer; padding:.75rem 0; font-size:.9rem; }
+        .columns .cards article:not(:first-child) { grid-area:var(--slot); }
+        .columns .cards article:first-child.plain { min-height:10rem; }
+        .columns .cards article:first-child.plain .book { justify-content:center; }
+        .columns .slide[data-cover=no]:not(:only-child) .caption { padding-top:3.5rem; }
+        .columns .cards article.tall:not(.plain)>a { display:grid; grid-template-rows:auto 1fr; }
+        .columns.solo:not(.empty) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .columns.compact:not(.empty) .side-stack {
+            grid-area:auto/1/auto/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gutter);
+        }
+        .compact .side-stack .side { margin-top:0; }
+        .columns:not(.empty) .slide[data-cover=no] .caption { grid-row:1/-1; align-self:center; }
+        .caption p { margin-top:.75rem; line-height:1.6; font-size:.95rem; opacity:.85; }
+        :global(.home) .columns :is(.caption h2,.caption p,.copy h2,.copy p) {
+            overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden;
+        }
+        :global(.home) .columns .copy h2 { -webkit-line-clamp:2; }
+        :global(.home) .columns .cards article:not(:first-child):not(.plain):not(.tall)>a {
+            display:flex; flex-direction:column;
+        }
+        :global(.home) .columns .cards article:nth-child(even):not(.plain):not(.tall)>a { flex-direction:column-reverse; }
+        :global(.home) .columns .cards article:not(:first-child):not(.plain):not(.tall) :global(.thumb) {
+            flex:1; min-height:12rem; aspect-ratio:auto;
+        }
+        :global(.home) .columns .cards article:not(:first-child) :global(.thumb img) { position:absolute; inset:0; }
+        .cards article.wide:not(:first-child):not(.plain) {
+            min-height:11.5rem; display:grid; grid-template-columns:subgrid;
+        }
+        :global(.home) .columns .cards article.wide:not(:first-child):not(.plain):not(.tall)>a {
+            display:grid; grid-column:1/-1; grid-template-columns:subgrid;
+        }
+        :global(.home) .columns .cards article.wide:not(:first-child):not(.plain):not(.tall) :global(.thumb) {
+            grid-area:1/1; aspect-ratio:auto; min-height:11.5rem;
+        }
+        .cards article.wide:not(:first-child):not(.plain) .copy {
+            grid-area:1/2; align-self:center; min-width:0; padding:1.25rem 1.7rem 1.25rem .45rem;
+        }
+        .cards article.wide:not(:first-child):not(.plain) .meta { font-weight:500; opacity:.8; }
+        .cards article.wide:not(:first-child):not(.plain) h2 { font-size:clamp(1.25rem,1.7vw,1.55rem); letter-spacing:-.025em; }
+        .cards article.wide:not(:first-child):not(.plain) .copy p {
+            font-size:.9rem; line-height:1.7; margin-top:.75rem; opacity:.86; text-wrap:pretty;
+        }
+        .cards article:first-child:last-child { border:0; }
+        .cards article:last-child:nth-child(odd) { border-bottom:0; }
+        article:focus-within { outline:2px solid var(--ink); }
+    }
+    @media(min-width:769px) {
+        .filters .category-strip {flex:1;min-width:0;gap:.5rem;overflow:hidden}
+        .filters .category-strip a {isolation:isolate;position:relative;overflow:hidden;height:2.55rem;flex:0 0 auto;min-width:0;padding:0 .55rem 0 .8rem;justify-content:space-between;gap:.45rem;border-radius:var(--radius-small);background-color:color-mix(in srgb,var(--page-bg) 94%,var(--ink));color:var(--ink);text-decoration:none}
+        .filters .category-strip a svg {position:static;flex:none;font-size:1.45rem;opacity:.29;transition:translate .24s,opacity .24s}
+        .filters .category-strip a:is(:hover,:focus-visible) {background:var(--deep);color:white}
+        :global(.dark) .filters .category-strip a:is(:hover,:focus-visible) {background:color-mix(in srgb,var(--mist) 78%,var(--ink))}
+        .filters .category-strip a:is(:hover,:focus-visible) svg {opacity:.6;translate:-.15rem 0}
+        .filters .category-strip a:focus-visible {outline-offset:-2px}
+    }
+    @media(max-width:768px) { .category-strip svg {display:none} }
+    @media(prefers-reduced-motion:reduce){.filters .category-strip a svg {transition:none}}
+</style>

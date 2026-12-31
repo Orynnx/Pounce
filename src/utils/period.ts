@@ -1,7 +1,7 @@
-export function bouncePeriod(dot: HTMLElement, settle: boolean) {
+export function bouncePeriod(dot: HTMLElement, settle: boolean): void {
   const running = dot.getAnimations().find((a) => a.id === "period-hop");
   if (settle && !running) return;
-  // Capture the rendered pose before cancelling, even during a landing.
+  // 先记住当前姿态，再中断动画，避免落地时再次触发造成跳帧。
   const style = getComputedStyle(dot);
   const pose = style.transform;
   const height = Math.max(
@@ -52,6 +52,8 @@ export function bouncePeriod(dot: HTMLElement, settle: boolean) {
   for (const frame of frames) frame.offset = Number(frame.offset) / ms;
   dot.animate(frames, { id: "period-hop", duration: ms });
 }
+
+// 模板在常驻导航中注册手机交互，首次从文章切回首页时也能直接点按。
 document.addEventListener("click", (event) => {
   if (
     innerWidth >= 768 ||

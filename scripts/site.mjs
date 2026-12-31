@@ -1,68 +1,15 @@
 import { profileName } from "./profile.mjs";
-import { icons as material } from "@iconify-json/material-symbols";
-import { icons as solid } from "@iconify-json/fa6-solid";
-import { writeFileSync, cpSync, readdirSync, readFileSync, existsSync, mkdirSync, rmSync, statSync, watch } from "node:fs";
+import { prepareSite, siteInputs } from "./prepare-site.mjs";
+import { readdirSync, readFileSync, existsSync, mkdirSync, statSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { join, resolve } from "node:path";
 
 const [mode, command, ...args] = process.argv.slice(2);
 const site = profileName(mode);
-const profile = join("sites", site);
+// 同一站点沿用同一份构建缓存。dev 存活时不要同时重建这个站点的工作目录。
 const cwd = resolve(".work", site);
 const out = resolve(mode === "template" ? "dist-template" : "dist");
-const inputs = [
-  ["src", "src"], ["public", "public"],
-  ...["astro.config.mjs","tailwind.config.cjs","svelte.config.js","postcss.config.mjs",
-      "tsconfig.json","package.json","pagefind.yml"].map(file => [file, file]),
-  ...["config.ts","personality.ts","footer-quotes.json","error-art.json",
-      "content","assets","pages","public","site.json"].map(file =>
-    [join(profile, file), ["public","site.json"].includes(file) ? file : join("src", file)]),
-];
 
-// Astro 的内容集合、图片 glob 和静态文件都只看当前站点。
-mkdirSync(cwd, { recursive: true });
-// CI can restore cached Markdown without restoring the generated public directory.
-if (["dev", "build"].includes(command) && !args.includes("--force")) args.push("--force");
-for (const dir of ["src","public"]) rmSync(join(cwd,dir), {recursive:true,force:true});
-const watchers = [];
-for (const [from, to] of inputs) {
-  if (!existsSync(from)) {
-    if (from === join(profile,"pages")) continue;
-    throw Error("Missing input: " + from);
-  }
-  const dest = join(cwd,to);
-  cpSync(from, dest, {recursive:true});
-  if (command === "dev") {
-    const isFile = statSync(from).isFile();
-    watchers.push(watch(from, { recursive: !isFile }, (_, name) => {
-      if (!name) return;
-      const source = isFile ? from : join(from,name);
-      const target = isFile ? dest : join(dest,name);
-      if (existsSync(source)) cpSync(source,target,{recursive:true});
-      else rmSync(target,{recursive:true,force:true});
-    }));
-  }
-}
-// 只把导航用到的图标写入构建目录，避免浏览器下载整套图标或请求外部 API。
-const navIcons = {};
-for (const [set, names] of [
-  [material, ["search", "close-rounded", "wb-sunny-outline-rounded", "dark-mode-outline-rounded", "radio-button-partial-outline"]],
-  [solid, ["chevron-right"]],
-]) {
-  for (const name of names) {
-    const icon = set.icons[name];
-    if (!icon) throw Error("Missing navigation icon: " + name);
-    navIcons[name] = { width: set.width, height: set.height, ...icon };
-  }
-}
-writeFileSync(join(cwd, "src/nav-icons.json"), JSON.stringify(navIcons));
-
-// Keep MiSans binaries out of Git. Copy only the subsets requested by fonts.css.
-const fontDir = join(cwd, "public/fonts/misans");
-const css = readFileSync(join(fontDir, "fonts.css"), "utf8");
-for (const [, file, family] of css.matchAll(/url\('((?:MiSans)([A-Za-z]*)VF[.a-z0-9]*\.woff2)'\)/g)) {
-  cpSync(join("node_modules/misans/lib", family || "Normal", file), join(fontDir, file));
-}
 function run(bin, params) {
   return new Promise((done, fail) => {
     const child = spawn(process.execPath, [resolve("node_modules",bin), ...params], {cwd,stdio:"inherit"});
@@ -70,23 +17,43 @@ function run(bin, params) {
     child.on("exit", code => code === 0 ? done() : fail(Error(bin+" exited "+code)));
   });
 }
-try {
-  if (command === "type-check") await run("typescript/bin/tsc",["--noEmit","--isolatedDeclarations",...args]);
-  else {
-    process.env.BLOG_OUTPUT = out;
-    await run("astro/astro.js",[...(command === "astro" ? [] : [command]), ...args]);
-    if (command === "build") {
-      for (const path of readdirSync(out, { recursive: true })) {
-        if (!path.endsWith(".html")) continue;
-        const html = readFileSync(join(out, path), "utf8");
-        for (const [tag] of html.matchAll(/<pounce-audio\b[^>]*>/g)) {
-          for (const [, asset] of tag.matchAll(/data-(?:src|cover)="(\/_tracks\/[^"]+)"/g)) {
-            const file = join(out, asset);
-            if (!existsSync(file) || !statSync(file).size) throw Error(path + " missing " + asset);
-          }
-        }
+
+function verifyAudio() {
+  for (const path of readdirSync(out, { recursive: true })) {
+    if (!path.endsWith(".html")) continue;
+    const html = readFileSync(join(out, path), "utf8");
+    for (const [tag] of html.matchAll(/<pounce-audio\b[^>]*>/g)) {
+      for (const [, asset] of tag.matchAll(/data-(?:src|cover)="(\/_tracks\/[^"]+)"/g)) {
+        const file = join(out, asset);
+        if (!existsSync(file) || !statSync(file).size) throw Error(path + " missing " + asset);
       }
     }
+  }
+}
+
+const inputs = siteInputs(site);
+mkdirSync(cwd, { recursive: true });
+const watchers = [];
+try {
+  prepareSite(inputs, cwd, command === "dev" ? watchers : null);
+  if (command === "type-check" || command === "declarations") {
+    // 内容集合的类型由 Astro 生成。新检出时直接跑 tsc 会把文章类型误判为 any。
+    await run("astro/astro.js", ["sync"]);
+    // 声明生成允许从 Zod 推导文章字段。check:isolated 另查单文件能否独立生成声明，
+    // 它要求显式标注集合类型，不能代替对整个站点的检查。
+    const flags = command === "declarations"
+      ? ["--noEmit", "false", "--emitDeclarationOnly", "--outDir", "declarations"]
+      : ["--noEmit"];
+    // TypeScript 的逐文件声明模式与 allowJs 互斥。只有这一条诊断命令限于 TS，
+    // 平时的严格检查与声明生成都覆盖浏览器中仍使用 JavaScript 的模块。
+    if (args.includes("--isolatedDeclarations")) flags.push("--allowJs", "false", "--checkJs", "false");
+    await run("typescript/bin/tsc", [...flags, ...args]);
+  } else {
+    // public 只含本次站点的源文件，需要重新生成 Markdown 引用的音频等资源。
+    if (["dev", "build"].includes(command) && !args.includes("--force")) args.push("--force");
+    process.env.BLOG_OUTPUT = out;
+    await run("astro/astro.js", command === "astro" ? args : [command, ...args]);
+    if (command === "build") verifyAudio();
   }
 } finally {
   for (const watcher of watchers) watcher.close();

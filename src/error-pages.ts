@@ -23,7 +23,7 @@ export const pages: Record<string, Page> = {
 const extra = (settings as { extraError?: { code: string; message: string } }).extraError;
 if (extra && /^\d+$/.test(extra.code)) pages[extra.code] = { message: extra.message, icon: "error-rounded" };
 
-export async function renderError(code: string) {
+export async function renderError(code: string): Promise<string> {
     const art = (illustrations as Record<string,string>)[code];
     const { message, icon, retry } = pages[code];
     const title = code === "offline" ? "离线" : code;

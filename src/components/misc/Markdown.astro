@@ -16,7 +16,8 @@ const className = Astro.props.class;
 
 <script>
 import "../../utils/diagram";
-import "../../utils/post-audio.js";
+import "../../utils/post-audio";
+import "../../utils/github-card.js";
 document.addEventListener("click", function (e: MouseEvent) {
     const target = e.target as Element | null;
     if (target && target.classList.contains("copy-btn")) {

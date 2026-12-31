@@ -31,325 +31,62 @@ const tabs=[["/","首页","home-rounded"],["/articles/","文章","auto-stories-r
 </div>
 <script>
 import { showSheet, hideSheet, makeContents } from "../utils/pocket-motion";
-import { loadSearchIndex, prefetchSearchIndex, querySearchIndex } from "../utils/site-search";
+import { bindPocketSearch } from "../utils/pocket-search";
+import { installPocketNavigation } from "../utils/pocket-navigation";
+import { PocketFeed } from "../utils/pocket-feed";
 import "../utils/period";
 import "../utils/signature-disc";
 import { setTheme } from "../utils/setting-utils";
-// Mobile reading is a separate history entry, including after a Swup visit.
-const small = matchMedia("(max-width:767px)");
-window.addEventListener(
-  "click",
-  (e) => {
-    if (
-      !small.matches ||
-      e.defaultPrevented ||
-      e.button ||
-      e.ctrlKey ||
-      e.metaKey
-    )
-      return;
-    const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
-    if (
-      !a ||
-      a.origin !== location.origin ||
-      a.target ||
-      a.pathname === location.pathname
-    )
-      return;
-    if (
-      a.hasAttribute("data-return") &&
-      document.referrer &&
-      new URL(document.referrer).origin === location.origin &&
-      history.length > 1
-    ) {
-      e.preventDefault();
-      e.stopPropagation();
-      history.back();
-      return;
-    }
-    if (a.pathname.includes("/posts/") || a.hasAttribute("data-return")) {
-      a.setAttribute("data-no-swup", "");
-      setTimeout(() => a.removeAttribute("data-no-swup"), 0);
-      history.replaceState({ ...history.state, pocketY: scrollY }, "");
-    }
-  },
-  true,
-);
-window.addEventListener("pageshow", () => {
-  if (small.matches && history.state?.pocketY != null)
-    requestAnimationFrame(() =>
-      scrollTo({ top: history.state.pocketY, behavior: "instant" }),
-    );
-});
-let lastY = 0;
-window.addEventListener(
-  "scroll",
-  () => {
-    if (innerWidth >= 768 || Math.abs(scrollY - lastY) < 12) return;
-    document.body.classList.toggle(
-      "p-down",
-      scrollY > lastY &&
-        scrollY > 140 &&
-        scrollY + innerHeight < document.documentElement.scrollHeight - 30,
-    );
-    lastY = scrollY;
-  },
-  { passive: true },
-);
-document.addEventListener("click", (e) => {
-  const t = e.target as Element;
-  if (
-    small.matches &&
-    t.closest(".markdown-content") &&
-    !t.closest("a,button,summary,pre,video,input,select,label") &&
-    !getSelection()?.toString()
-  )
-    document.body.classList.toggle("p-down");
-});
-const update = () => {
-  document.body.classList.remove("p-down");
-  const root = document.querySelector(".pocket");
-  if (!root) return;
-  root
-    .querySelectorAll<HTMLAnchorElement>(".p-nav a")
-    .forEach((a, i) =>
-      a.classList.toggle(
-        "here",
-        i === 0
-          ? location.pathname === a.pathname
-          : location.pathname.startsWith(a.pathname),
-      ),
-    );
-  const nav = root.querySelector<HTMLElement>(".p-nav")!;
-  const index = Array.from(nav.children).findIndex((a) =>
-    a.classList.contains("here"),
-  );
-  nav.style.setProperty("--tab", String(index));
-  nav.classList.toggle("with-tab", index >= 0);
-  root.querySelector("dialog")?.close();
-  const toc = root.querySelector<HTMLButtonElement>("[data-sheet=toc]")!;
-  toc.hidden = !document.querySelector(".markdown-content :is(h2,h3)");
-};
-update();
-document.addEventListener("swup:page:view", update);
-document.addEventListener("click", (e) => {
-  const el = (e.target as Element).closest<HTMLElement>(
-    ".pocket :is(button,a,dialog)",
-  );
+
+const pocket = document.querySelector<HTMLElement>(".pocket")!;
+const drawer = pocket.querySelector<HTMLDialogElement>("#p-drawer")!;
+const titles: Record<string, string> = { toc: "文章目录", size: "正文字号", search: "搜索" };
+
+// 先让导航在捕获阶段处理历史记录，抽屉和文章控件仍在冒泡阶段响应点击。
+installPocketNavigation(pocket);
+document.addEventListener("click", e => {
+  const el = (e.target as Element).closest<HTMLElement>(".pocket :is(button,a,dialog)");
   if (!el) return;
-  const d = document.querySelector<HTMLDialogElement>("#p-drawer")!;
   if (
     el.closest("form.sheet-handle") ||
-    (el === d && e.clientY < d.getBoundingClientRect().top) ||
+    (el === drawer && e.clientY < drawer.getBoundingClientRect().top) ||
     el.closest("[data-pane] a")
   )
     hideSheet();
-  if (el === d) return;
+  if (el === drawer) return;
   if (el.hasAttribute("data-theme-switch"))
     setTheme(
       document.documentElement.classList.contains("dark") ? "light" : "dark",
     );
-  const mode = el.dataset.sheet;
+
+  // 字号控件随文章替换，打开抽屉时从当前正文读取。
   const slider = document.querySelector<HTMLInputElement>("#reader-size");
+  const mode = el.dataset.sheet;
   if (mode) {
-    d.querySelector("strong")!.textContent = (
-      { toc: "文章目录", size: "正文字号", search: "搜索" } as Record<
-        string,
-        string
-      >
-    )[mode];
-    d.querySelectorAll<HTMLElement>("[data-pane]").forEach(
-      (n) => (n.hidden = n.dataset.pane !== mode),
+    drawer.querySelector("strong")!.textContent = titles[mode];
+    drawer.querySelectorAll<HTMLElement>("[data-pane]").forEach(
+      pane => (pane.hidden = pane.dataset.pane !== mode),
     );
-    d.dataset.mode = mode;
-    if (mode === "toc") makeContents(d);
-    if (mode === "size" && slider)
-      slider.value = String(
-        parseFloat(
-          getComputedStyle(document.querySelector(".markdown-content")!)
-            .fontSize,
-        ),
-      );
-    showSheet();
-    if (mode === "search") {
-      prefetchSearchIndex();
-      d.querySelector("input")!.focus();
+    drawer.dataset.mode = mode;
+    if (mode === "toc") makeContents(drawer);
+    if (mode === "size" && slider) {
+      const content = document.querySelector(".markdown-content")!;
+      slider.value = String(parseFloat(getComputedStyle(content).fontSize));
     }
+    showSheet();
+    if (mode === "search") focusSearch();
   }
   if (el.dataset.size && slider) {
     slider.value = String(+slider.value + Number(el.dataset.size));
     slider.dispatchEvent(new Event("input"));
   }
   if (slider)
-    d.querySelector("[data-pane=size] output")!.textContent =
+    drawer.querySelector("[data-pane=size] output")!.textContent =
       slider.value + " px";
 });
-let mobileSearchSeq = 0;
-let mobileSearchTimer = 0;
-function renderMobileHits(container: HTMLElement, hits: ReturnType<typeof querySearchIndex>) {
-  container.replaceChildren(
-    ...hits.map((item) => {
-      const a = document.createElement("a");
-      a.className = "p-search-hit";
-      a.href = item.url;
-      const head = document.createElement("div");
-      head.className = "p-search-head";
-      const strong = document.createElement("strong");
-      strong.textContent = item.title;
-      head.append(strong);
-      if (item.category || item.date) {
-        const meta = document.createElement("small");
-        meta.textContent = [item.category, item.date].filter(Boolean).join(" · ");
-        head.append(meta);
-      }
-      a.append(head);
-      if (item.segments.length) {
-        const excerpt = document.createElement("span");
-        excerpt.className = "p-search-excerpt";
-        for (const seg of item.segments) {
-          if (seg.hit) {
-            const mark = document.createElement("mark");
-            mark.textContent = seg.text;
-            excerpt.append(mark);
-          } else {
-            excerpt.append(seg.text);
-          }
-        }
-        a.append(excerpt);
-      }
-      return a;
-    }),
-  );
-}
-document.addEventListener("input", (e) => {
-  const input = e.target as HTMLInputElement;
-  if (!input.matches("#p-drawer input")) return;
-  const pane = input.parentElement!;
-  const defaults = pane.querySelector<HTMLElement>(".p-search-default")!;
-  const results = pane.querySelector<HTMLElement>(".p-search-results")!;
-  const empty = pane.querySelector<HTMLElement>("p")!;
-  const query = input.value.trim();
-  const id = ++mobileSearchSeq;
-  window.clearTimeout(mobileSearchTimer);
-  if (!query) {
-    defaults.hidden = false;
-    results.hidden = true;
-    results.replaceChildren();
-    empty.hidden = true;
-    return;
-  }
-  defaults.hidden = true;
-  mobileSearchTimer = window.setTimeout(async () => {
-    try {
-      const items = await loadSearchIndex();
-      if (id !== mobileSearchSeq) return;
-      const hits = querySearchIndex(items, query);
-      renderMobileHits(results, hits);
-      results.hidden = !hits.length;
-      empty.textContent = "没有找到相关文章";
-      empty.hidden = !!hits.length;
-    } catch {
-      if (id !== mobileSearchSeq) return;
-      results.hidden = true;
-      empty.textContent = "搜索索引加载失败，请重试";
-      empty.hidden = false;
-    }
-  }, 60);
-});
 
-class PocketFeed extends HTMLElement {
-  observer = new ResizeObserver(() => this.arrange());
-  connectedCallback() {
-    this.observer.observe(this);
-    this.querySelectorAll("a").forEach((a) => this.observer.observe(a));
-    this.querySelectorAll("button").forEach(
-      (b, i) =>
-        (b.onclick = (event) => {
-          const animate =
-            event.isTrusted &&
-            !matchMedia("(prefers-reduced-motion:reduce)").matches;
-          const old = new Map<HTMLAnchorElement, DOMRect>();
-          if (animate)
-            this.querySelectorAll<HTMLAnchorElement>("a:not([hidden])").forEach(
-              (a) => old.set(a, a.getBoundingClientRect()),
-            );
-          this.querySelectorAll("button").forEach((n) =>
-            n.setAttribute("aria-pressed", String(b === n)),
-          );
-          this.querySelectorAll("a").forEach(
-            (a) => (a.hidden = i !== 0 && a.dataset.type !== b.textContent),
-          );
-          history.replaceState(
-            { ...history.state, pocketFilter: b.textContent },
-            "",
-          );
-          this.arrange();
-          if (this.getBoundingClientRect().top < 0)
-            this.scrollIntoView({ block: "start", behavior: "instant" });
-          if (!animate) return;
-          const items = Array.from(
-            this.querySelectorAll<HTMLAnchorElement>("a:not([hidden])"),
-          );
-          for (const item of items)
-            item
-              .getAnimations()
-              .find((a) => a.id === "reflow")
-              ?.cancel();
-          const poses = items.map((a) => a.getBoundingClientRect());
-          items.forEach((a, n) => {
-            const before = old.get(a),
-              now = poses[n];
-            if (now.top > innerHeight) return;
-            const x = before ? before.left - now.left : 0;
-            const y = before
-              ? Math.max(-100, Math.min(100, before.top - now.top))
-              : 14;
-            a.animate(
-              [
-                {
-                  transform: "translate(" + x + "px," + y + "px)",
-                  opacity: before ? 1 : 0,
-                },
-                { transform: "none", opacity: 1 },
-              ],
-              {
-                id: "reflow",
-                duration: 315,
-                delay: before ? 0 : Math.min(n, 5) * 24,
-                fill: "backwards",
-                easing: "cubic-bezier(.22,.84,.27,1)",
-              },
-            );
-          });
-        }),
-    );
-    const saved = history.state?.pocketFilter;
-    if (saved && small.matches)
-      Array.from(this.querySelectorAll("button"))
-        .find((b) => b.textContent === saved)
-        ?.click();
-    this.arrange();
-  }
-  arrange() {
-    if (!this.offsetWidth) return;
-    const heights = [0, 0];
-    const list = Array.from(
-      this.querySelectorAll<HTMLAnchorElement>("a:not([hidden])"),
-      (a) => ({ a, h: a.offsetHeight }),
-    );
-    list.forEach(({ a, h }) => {
-      const col = heights[0] <= heights[1] ? 0 : 1;
-      a.style.top = heights[col] + "px";
-      a.style.left = col ? "calc(50% + 5px)" : "0";
-      heights[col] += h + 10;
-    });
-    this.querySelector<HTMLElement>(".p-stream")!.style.height =
-      Math.max(...heights) + "px";
-  }
-  disconnectedCallback() {
-    this.observer.disconnect();
-  }
-}
+// 抽屉随顶栏常驻，只有正文里的文章列表会随 Swup 重新挂载。
+const focusSearch = bindPocketSearch(drawer.querySelector<HTMLElement>("[data-pane=search]")!);
 if (!customElements.get("pocket-feed"))
   customElements.define("pocket-feed", PocketFeed);
 </script>

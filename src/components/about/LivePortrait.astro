@@ -20,18 +20,16 @@ class LivePortrait extends HTMLElement {
         const session = this.session = new AbortController();
         const {signal} = session;
         const canvas = this.querySelector("canvas")!;
-        const name = this.getAttribute("aria-label");
+        const name = this.getAttribute("aria-label")!;
+        const setReady = (ready: boolean) => {
+            this.toggleAttribute("data-ready", ready);
+            this.setAttribute("aria-label", ready ? name+" 的互动头像，可以移动指针或拖动脸颊" : name);
+        };
+        signal.addEventListener("abort", () => setReady(false), {once:true});
         try {
-            const {mountAvatar} = await import("../../utils/avatar-runtime.js");
+            const {mountAvatar} = await import("../../utils/avatar-runtime");
             if (signal.aborted) return;
-            await mountAvatar(canvas,this.dataset.src!,signal);
-            if (signal.aborted) return;
-            this.setAttribute("data-ready","");
-            this.setAttribute("aria-label",name+" 的互动头像，可以移动指针或拖动脸颊");
-            signal.addEventListener("abort",()=>{
-                this.removeAttribute("data-ready");
-                this.setAttribute("aria-label",name!);
-            },{once:true});
+            await mountAvatar(canvas, this.dataset.src!, signal, setReady);
         } catch (error) {
             if (signal.aborted) return;
             session.abort();

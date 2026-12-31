@@ -1,4 +1,5 @@
 import sleep from "./assets/images/sleep.webp";
+import type { ImageMetadata } from "astro";
 import type {
 	ExpressiveCodeConfig,
 	LicenseConfig,
@@ -9,7 +10,7 @@ import type {
 import { LinkPreset } from "./types/config";
 
 // 404 插画可替换为自己的透明图片，设为 null 时只显示数字。
-export const notFound = {
+export const notFound: { art: ImageMetadata | null; message: string } = {
     art: sleep,
     message: "嘘，值班的睡着了。",
 };
@@ -21,7 +22,7 @@ import night from "./assets/images/night.webp";
 export const homeAutoCover: "balanced" | "all" | "off" = "balanced";
 
 // 首页明暗主题封面。手机可单独构图。
-export const homeCover = { day, night, mobileDay: day, mobileNight: night };
+export const homeCover: Record<"day" | "night" | "mobileDay" | "mobileNight", ImageMetadata> = { day, night, mobileDay: day, mobileNight: night };
 
 // 首页优先展示的分类名。留空时按文章数选取。
 export const homeCategories: string[] = ["摄影","技术","生活","随笔","音乐"];

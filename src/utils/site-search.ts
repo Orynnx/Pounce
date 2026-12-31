@@ -28,6 +28,7 @@ const INDEX_URL = url("/search-index.json");
 let indexPromise: Promise<SearchIndexItem[]> | null = null;
 let cachedItems: SearchIndexItem[] | null = null;
 
+// 桌面搜索和手机抽屉共用一次下载。关闭面板只让本次查询失效，不能取消另一端正在等的索引。
 export function loadSearchIndex(): Promise<SearchIndexItem[]> {
 	if (cachedItems) return Promise.resolve(cachedItems);
 	if (!indexPromise) {

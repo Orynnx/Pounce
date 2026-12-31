@@ -1,3 +1,5 @@
+import { closePanels, panelSelector as panels } from "./nav-panels";
+
 // The navbar persists across Swup visits, but inline page scripts can run again.
 const topRow = document.getElementById("top-row");
 if (topRow && !topRow.hasAttribute("data-scroll-bound")) {
@@ -10,7 +12,6 @@ function bindScrollNav(row: HTMLElement) {
     const bar = document.getElementById("navbar")!;
     const dock = document.getElementById("nav-dock")!;
     const desktop = matchMedia("(min-width:768px)");
-    const panels = "#display-setting,#search-panel,#light-dark-panel,#nav-menu-panel";
     let collapsed = false;
     let openedAt: number | null = null;
     let preview = false;
@@ -80,7 +81,7 @@ function bindScrollNav(row: HTMLElement) {
         dock.inert = !value && !preview;
         dock.setAttribute("aria-expanded", String(!value));
         if (value) {
-            bar.querySelectorAll(panels).forEach(panel => panel.classList.add("float-panel-closed"));
+            closePanels();
             bar.querySelectorAll('[aria-expanded="true"]').forEach(el => el.setAttribute("aria-expanded","false"));
             bar.querySelector(".nav-item[data-open]")?.removeAttribute("data-open");
         }

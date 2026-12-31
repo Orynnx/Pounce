@@ -4,23 +4,24 @@ import Pagination from "../../components/control/Pagination.astro";
 import PostPage from "@components/article/PostPage.astro";
 import { PAGE_SIZE } from "../../constants/constants";
 import MainGridLayout from "../../layouts/MainGridLayout.astro";
-import { getSortedPosts, getCategoryList } from "../../utils/content-utils";
+import { type Category, getSortedPosts, getCategoryList, getTagList } from "../../utils/content-utils";
 
 export const getStaticPaths = (async ({ paginate }) => {
-	const allBlogPosts = await getSortedPosts();
-	return paginate(allBlogPosts, { pageSize: PAGE_SIZE });
+    const posts = await getSortedPosts();
+    const [categories, tags] = await Promise.all([getCategoryList(posts), getTagList(posts)]);
+    // 所有分页共用分类和标签。分类沿用首次出现的文章顺序。
+    const order = [...new Set(posts.map(post => post.data.category))];
+    categories.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
+    const topics = tags.map(tag => tag.name);
+    return paginate(posts, { pageSize: PAGE_SIZE, props: { categories, topics } });
 }) satisfies GetStaticPaths;
-// https://github.com/withastro/astro/issues/6507#issuecomment-1489916992
 
-const { page } = Astro.props;
-
-const order = [...new Set((await getSortedPosts()).map(p=>p.data.category))];
-const categories=(await getCategoryList()).sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name));
+const { page, categories, topics } = Astro.props;
 const len = page.data.length;
 ---
 
 <MainGridLayout title="文章">
-    <div class="p-filter p-categories"><a href="/articles/" aria-current="page">全部</a>{categories.map(c=><a href={c.url}>{c.name}</a>)}</div>
-    {len > 0 ? <PostPage page={page} /> : <p class="card-base p-8 text-75">暂无文章</p>}
+    <div class="p-filter p-categories"><a href="/articles/" aria-current="page">全部</a>{categories.map((c: Category) => <a href={c.url}>{c.name}</a>)}</div>
+    {len > 0 ? <PostPage page={page} topics={topics} /> : <p class="card-base p-8 text-75">暂无文章</p>}
     {page.lastPage > 1 && <Pagination class="mx-auto onload-animation" page={page} style={`animation-delay: calc(var(--content-delay) + ${(len)*50}ms)`}></Pagination>}
 </MainGridLayout>

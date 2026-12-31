@@ -3,16 +3,18 @@
     import { i18n } from "@i18n/translation";
     import { getDefaultHue, getHue, previewHue, setHue } from "@utils/setting-utils";
 
+    import { readPreference, writePreference } from "@utils/display-preferences";
+    import { setPanelOpen } from "@utils/nav-panels";
     import { onMount } from "svelte";
     import { background } from "../../config";
     let artOn = true;
     function toggleArt() {
         artOn = !artOn;
         document.documentElement.toggleAttribute("data-art-off", !artOn);
-        try { localStorage.setItem("site-art", artOn ? "on" : "off"); } catch {}
+        writePreference("site-art", artOn ? "on" : "off");
     }
     onMount(() => {
-        try { artOn = localStorage.getItem("site-art") !== "off"; } catch {}
+        artOn = readPreference("site-art") !== "off";
         const slider = document.getElementById("colorSlider") as HTMLInputElement;
         const root = document.documentElement;
         let frame = 0;
@@ -45,9 +47,8 @@
         const cancel = () => window.clearTimeout(timer);
         function show(open: boolean) {
             cancel();
-            panel.classList.toggle("float-panel-closed", !open);
-            trigger.setAttribute("aria-expanded", String(open));
-            if (open) document.getElementById("light-dark-panel")?.classList.add("float-panel-closed");
+            setPanelOpen(panel.id, open);
+            if (open) setPanelOpen("light-dark-panel", false);
         }
         function leave() {
             cancel();
@@ -60,7 +61,7 @@
         }, options);
         trigger.addEventListener("click", e => {
             const hoverClick = e.detail > 0 && matchMedia("(hover:hover)").matches;
-            show(hoverClick || panel.classList.contains("float-panel-closed"));
+            show(hoverClick || panel.inert);
         }, options);
         panel.addEventListener("pointerenter", cancel, options);
         for (const el of [panel, trigger]) {
@@ -97,7 +98,7 @@
     }
 
 </script>
-<div id="display-setting" class="float-panel float-panel-closed absolute transition-all right-4" role="group" aria-label={i18n(I18nKey.themeColor)}>
+<div inert id="display-setting" class="float-panel float-panel-closed absolute transition-all right-4" role="group" aria-label={i18n(I18nKey.themeColor)}>
     <header>
         <strong>{i18n(I18nKey.themeColor)}</strong>
     <button class="shuffle" on:click={randomize}>

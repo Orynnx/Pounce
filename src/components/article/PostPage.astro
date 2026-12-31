@@ -1,17 +1,21 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import { getPostUrlBySlug } from "@utils/url-utils";
-import { getTagList } from "@utils/content-utils";
+import type { Page } from "astro";
 import PostCard from "./PostCard.astro";
 
+interface Props {
+    page: Page<CollectionEntry<"posts">>;
+    topics: string[];
+}
 const { page } = Astro.props;
-const topics = new Set((await getTagList()).map(t => t.name));
+const topics = new Set(Astro.props.topics);
 
 let delay = 0;
 const interval = 50;
 ---
 <div class="transition flex flex-col gap-3 md:gap-4 lg:gap-5 mb-4">
-    {page.data.map((entry: CollectionEntry<"posts">) => (
+    {page.data.map((entry) => (
         <PostCard
                 entry={entry}
                 title={entry.data.title}
