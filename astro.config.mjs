@@ -1,4 +1,6 @@
+import { rehypeMarkdownAssets, usesCodeFolding } from "./src/plugins/markdown-assets.mjs";
 import { remarkAudio } from "./src/plugins/remark-audio.mjs";
+import { rehypeImageSize } from "./src/plugins/image-size.mjs";
 import settings from "./site.json";
 import { remarkMermaid, rehypeTables } from "./src/plugins/remark-mermaid.mjs";
 import sitemap from "@astrojs/sitemap";
@@ -18,7 +20,7 @@ import remarkDirective from "remark-directive"; /* Handle directives */
 import remarkGithubAdmonitionsToDirectives from "remark-github-admonitions-to-directives";
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
-import { expressiveCodeConfig } from "./src/config.ts";
+import { expressiveCodeConfig, siteConfig } from "./src/config.ts";
 import { pluginLanguageBadge } from "./src/plugins/expressive-code/language-badge.ts";
 import { AdmonitionComponent } from "./src/plugins/rehype-component-admonition.mjs";
 import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
@@ -53,7 +55,6 @@ export default defineConfig({
 		}),
 		icon({
 			include: {
-				"preprocess: vitePreprocess(),": ["*"],
 				"fa6-brands": ["*"],
 				"fa6-regular": ["*"],
 				"fa6-solid": ["*"],
@@ -62,7 +63,7 @@ export default defineConfig({
 		expressiveCode({
 			themes: [expressiveCodeConfig.theme, expressiveCodeConfig.theme],
 			plugins: [
-				pluginCollapsibleSections(),
+				...(usesCodeFolding("src/content") ? [pluginCollapsibleSections()] : []),
 				pluginLineNumbers(),
 				pluginLanguageBadge(),
 				pluginCustomCopyButton()
@@ -108,7 +109,7 @@ export default defineConfig({
 	],
 	markdown: {
 		remarkPlugins: [
-			remarkMermaid,
+			[remarkMermaid, settings.diagramSizes ?? {}],
 			remarkMath,
 			remarkReadingTime,
 			remarkExcerpt,
@@ -123,6 +124,7 @@ export default defineConfig({
 			remarkAudio,
 		],
 		rehypePlugins: [
+			rehypeImageSize,
 			rehypeTables,
 			rehypeKatex,
 			rehypeSlug,
@@ -139,6 +141,7 @@ export default defineConfig({
 					},
 				},
 			],
+			rehypeMarkdownAssets,
 			[
 				rehypeAutolinkHeadings,
 				{
@@ -151,7 +154,6 @@ export default defineConfig({
 						tagName: "span",
 						properties: {
 							className: ["anchor-icon"],
-							"data-pagefind-ignore": true,
 						},
 						children: [
 							{
@@ -165,6 +167,9 @@ export default defineConfig({
 		],
 	},
 	vite: {
+		define: {
+			"import.meta.env.POUNCE_LANG": JSON.stringify((siteConfig.lang || "en").toLowerCase()),
+		},
 		build: {
 			rollupOptions: {
 				onwarn(warning, warn) {

@@ -7,7 +7,7 @@ import "../styles/pocket.css";
 const entries=await getSortedPosts();
 const tabs=[["/","首页","home-rounded"],["/articles/","文章","auto-stories-rounded"],["/archive/","归档","inventory-2-rounded"],["/about/","关于","person-rounded"]];
 ---
-<div class="pocket" data-pagefind-ignore>
+<div class="pocket">
 <header class="p-top">
 <a href={url("/")}>{profileConfig.avatar && <img src={url(profileConfig.avatar)} alt=""/>}{profileConfig.name}</a>
 <button aria-label="搜索" data-sheet="search"><Icon name="material-symbols:search-rounded"/></button>

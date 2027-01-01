@@ -14,7 +14,7 @@ import Layout from "./Layout.astro";
 interface Props {
     home?: boolean;
 	title?: string;
-	banner?: string;
+	shareImage?: string;
 	description?: string;
 	lang?: string;
 	setOGTypeArticle?: boolean;
@@ -24,7 +24,7 @@ interface Props {
 const {
     home = false,
 	title,
-	banner,
+	shareImage,
 	description,
 	lang,
 	setOGTypeArticle,
@@ -32,7 +32,7 @@ const {
 } = Astro.props;
 ---
 
-<Layout title={title} banner={banner} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle}>
+<Layout title={title} shareImage={shareImage} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle}>
 
 <Pocket/>
 <!-- Navbar -->

@@ -16,7 +16,7 @@ const messages = notes.filter(item=>item.text.trim()).map(({text,href})=>({
 {messages.length > 0 && <excerpt-ticker class="ticker panel">
     <strong><span class="sound-bars" aria-hidden="true">{[1,2,3,4,5].map(() => <i />)}</span> 碎碎念</strong>
     <a class="quote" aria-live="polite" aria-atomic="true" href={messages[0].href}><span>{messages[0].text}</span></a>
-    {messages.length > 1 && <button type="button" aria-label="下一句碎碎念" data-excerpts={JSON.stringify(messages)}>
+    {messages.length > 1 && <button type="button" aria-label="换一句碎碎念" data-excerpts={JSON.stringify(messages)}>
         <Icon name="material-symbols:refresh-rounded" /><span class="desktop-only">换一句</span>
     </button>}
     {paths.length > 1 && <a aria-label="随便逛逛" class="random" href={paths[0]} data-posts={JSON.stringify(paths)}>

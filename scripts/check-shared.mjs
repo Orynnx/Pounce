@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const roots = ["src", "scripts", "tests", "public", "sites/template"];
 // 根目录只比对共用的工程文件，不读本地站点选择、部署设置和环境变量。
 const projectFiles = [
-  "package.json", "pnpm-lock.yaml", "tsconfig.json", "biome.json", "pagefind.yml",
+  "package.json", "pnpm-lock.yaml", "tsconfig.json", "biome.json",
   "astro.config.mjs", "svelte.config.js", "postcss.config.mjs", "tailwind.config.cjs",
   ".gitattributes", ".npmrc", "ERROR-PAGES.md", "LICENSE",
 ];
@@ -15,6 +15,7 @@ const text = /\.(astro|svelte|[cm]?[jt]s|py|css|styl|html|json|md|txt|svg|ya?ml)
 
 // 单侧可选的独立交互。若两边都存在，仍按普通文件逐字比较。
 const optional = new Set([
+  "src/components/common/Analytics.astro", // 仅个人站启用 Vercel 统计
   "src/components/about/NamePeek.astro", "src/components/about/ProfileAge.astro",
   "src/plugins/profile-age.mjs", "src/styles/konami.css", "src/utils/konami.ts",
   // 标题动画分别由首页组件和常驻导航加载。
@@ -33,6 +34,12 @@ const variants = new Set([
 // 仅有局部差异的文件仍检查其余部分，避免放过布局及索引等共享逻辑的改动。
 function commonPart(path, source) {
   switch (path) {
+    // 只忽略统计 SDK 自身的依赖项，其他依赖及版本仍逐字核对。
+    case "package.json":
+      return source.replace(/^    "@vercel\/analytics": "[^"]+",\n/m, "");
+    case "pnpm-lock.yaml":
+      return source.replace(/^      '@vercel\/analytics':\n(?:        .*\n)+/m, "")
+        .replace(/^  '@vercel\/analytics@[^']+':\n(?:    .*\n)+\n/gm, "");
     case "src/components/Pocket.astro":
       return source.replace('import "../utils/period";\n', "");
     case "src/components/navigation/Search.svelte":
@@ -40,7 +47,9 @@ function commonPart(path, source) {
       return source.replace(/const openPanel = \(\) => \{\n[\s\S]*?\n\};/, 'const openPanel = () => setPanelOpen("search-panel", true);')
         .replace("search-panel absolute z-30 md:", "search-panel absolute md:");
     case "src/layouts/Layout.astro":
-      return source.replace('import "../styles/konami.css";\n', "").replace(' import "../utils/konami.ts";\n', "");
+      return source.replace('import Analytics from "@components/common/Analytics.astro";\n', "")
+        .replace("\t\t<Analytics />\n", "")
+        .replace('import "../styles/konami.css";\n', "").replace(' import "../utils/konami.ts";\n', "");
     case "src/content/config.ts":
       return source.replace("        projectsTitle: z.string().optional(),\n", "");
     case "src/pages/about.astro":

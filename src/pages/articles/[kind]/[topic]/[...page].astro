@@ -1,5 +1,6 @@
 ---
 import type { GetStaticPaths } from "astro";
+import { listingMetadata } from "@utils/page-metadata";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
 import PostPage from "@components/article/PostPage.astro";
 import Pagination from "@components/control/Pagination.astro";
@@ -32,7 +33,7 @@ export const getStaticPaths = (async ({ paginate }) => {
 const { page, name, topics } = Astro.props;
 const base = `/articles/${Astro.params.kind}/${Astro.params.topic}/`;
 ---
-<MainGridLayout title={name}>
+<MainGridLayout {...listingMetadata(name, page)}>
     <header class="collection-title text-black/85 dark:text-white/90">
         <h1>{name}</h1>
         <span>{page.total} 篇{Astro.params.kind === "topic" ? "相关文章" : "文章"}</span>

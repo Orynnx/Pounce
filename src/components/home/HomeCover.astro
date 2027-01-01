@@ -11,7 +11,7 @@ const signature = profileConfig.bio?.match(/^(.+) ([^ ]+)\.$/);
     <div class="masthead">
         <p class:list={["slogan", { signature }]}>{signature ? <>{signature[1]}<br/>{signature[2]}<span>.</span></> : profileConfig.bio}</p>
         <div class="intro">
-            <a class="author" aria-label="关于我" href={url("/about/")}>
+            <a class="author" aria-label={`嗨，我是 ${profileConfig.name} 关于我`} href={url("/about/")}>
                 <strong><span class="desktop-only">嗨，我是 </span>{profileConfig.name}</strong>
                 <span aria-hidden="true" class="tracks">{[0,1,2].map(() => <Icon name="fa6-solid:paw" />)}</span>
                 <span class="desktop-only about-link">关于我</span>
@@ -23,7 +23,7 @@ const signature = profileConfig.bio?.match(/^(.+) ([^ ]+)\.$/);
     {siteConfig.banner.enable && (
         homeCover.day.src === homeCover.night.src ? (
             <div class="welcome">
-                <Image src={homeCover.day} alt="" loading="eager" />
+                <Image src={homeCover.day} alt="" loading="eager" fetchpriority="high" />
             </div>
         ) : (
             <sky-portrait class="welcome">

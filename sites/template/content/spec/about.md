@@ -30,4 +30,8 @@ projects:
 
 ::projects
 
+## 关于本站
+
+::github{repo="Orynnx/Pounce" summary="本站使用的 Astro 博客主题，支持昼夜封面、文章分类和阅读设置。"}
+
 *阿泊和阿卷都是模板里的虚构角色。来信地址仅作演示。*

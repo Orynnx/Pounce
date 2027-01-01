@@ -1,7 +1,7 @@
 import { h } from "hastscript";
 
 // 仓库链接直接写进正文。脚本未运行时，访客和订阅阅读器也能打开它。
-export function GithubCardComponent({ repo }, children) {
+export function GithubCardComponent({ repo, summary }, children) {
 	if (children?.length || typeof repo !== "string" || !/^[\w.-]+\/[\w.-]+$/.test(repo)) {
 		return h("div.hidden", 'Invalid directive. Use ::github{repo="owner/repo"}');
 	}
@@ -16,7 +16,7 @@ export function GithubCardComponent({ repo }, children) {
 				]),
 				h("div.github-logo"),
 			]),
-			h("div.gc-description", "在 GitHub 查看仓库"),
+			h("div.gc-description", summary ? { "data-summary": summary } : {}, summary || "在 GitHub 查看仓库"),
 			h("div.gc-infobar", { hidden: true }, [
 				h("div.gc-stars"), h("div.gc-forks"), h("div.gc-license"), h("span.gc-language"),
 			]),

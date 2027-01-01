@@ -1,5 +1,6 @@
 import { profileName } from "./profile.mjs";
 import { prepareSite, siteInputs } from "./prepare-site.mjs";
+import { subsetFonts } from "./subset-fonts.mjs";
 import { readdirSync, readFileSync, existsSync, mkdirSync, statSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { join, resolve } from "node:path";
@@ -53,7 +54,10 @@ try {
     if (["dev", "build"].includes(command) && !args.includes("--force")) args.push("--force");
     process.env.BLOG_OUTPUT = out;
     await run("astro/astro.js", command === "astro" ? args : [command, ...args]);
-    if (command === "build") verifyAudio();
+    if (command === "build") {
+      verifyAudio();
+      await subsetFonts(out);
+    }
   }
 } finally {
   for (const watcher of watchers) watcher.close();

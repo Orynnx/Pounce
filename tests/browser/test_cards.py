@@ -19,16 +19,16 @@ class Cards(BrowserTest):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        # 两站文章不一定包含仓库卡片。由正文插件生成真实标记，插入已构建的文章页。
+        # 使用隔离的仓库名模拟失败和重试，不干扰关于页上真实的卡片。
         cls.card = subprocess.check_output(["node", "--input-type=module", "-e", """
             import { GithubCardComponent } from './src/plugins/rehype-component-github-card.mjs';
             import { toHtml } from '@expressive-code/core/hast';
             console.log(toHtml(GithubCardComponent({repo:'example/demo'}, [])));
         """], cwd=ROOT, encoding="utf-8")
 
-    def article(self):
+    def about(self):
         p = self.page()
-        p.goto(self.base + self.posts[0]["url"])
+        p.goto(self.base + "/about/")
         p.wait_for_function("!!customElements.get('pounce-github')")
         return p
 
@@ -37,9 +37,32 @@ class Cards(BrowserTest):
             "(el, html) => el.insertAdjacentHTML('afterbegin', html)", self.card)
         return p.locator('pounce-github:has(a[repo="example/demo"])')
 
+    def test_assets_on_navigation(self):
+        """检查已下载的规则，防止图片索引再次把按需样式合并进首页。"""
+        p = self.page()
+        p.goto(self.base + "/")
+        rules = p.evaluate("""() => Array.from(document.styleSheets)
+            .flatMap(sheet => Array.from(sheet.cssRules, rule => rule.cssText)).join(" ")""")
+        for selector in ("pounce-github", ".bdm-warning", ".custom-md spoiler", ".katex-display {"):
+            self.assertNotIn(selector, rules, f"首页包含 {selector}")
+        self.assertFalse(p.evaluate("!!customElements.get('pounce-github')"))
+        self.go(p, "/about/")
+        card = p.locator("pounce-github").first
+        if not card.count():
+            self.skipTest("当前关于页没有仓库卡片")
+        expect(card).to_have_css("position", "relative")
+        expect(card.locator(".gc-retry")).to_be_visible()
+        for width in (320, 390, 1024, 1440):
+            p.set_viewport_size({"width": width, "height": 900})
+            self.assertTrue(p.locator("pounce-github").evaluate_all(
+                "cards => cards.every(c => c.scrollWidth <= c.clientWidth + 1)"))
+        self.go(p, "/")
+        expect(p.locator("pounce-github")).to_have_count(0)
+        expect(p.locator('link[rel="stylesheet"][href*="github-card"]')).to_have_count(0)
+
     def test_retry(self):
         """断网和限流后保留可点击的仓库链接，重试成功后展示最新数据。"""
-        p = self.article()
+        p = self.about()
         headers = {"Access-Control-Allow-Origin": "*"}
         p.route(API, lambda r: r.fulfill(status=200, headers=headers, json=REPOSITORY))
         p.route(API, lambda r: r.fulfill(status=403, headers=headers, json={"message": "limit"}), times=1)
@@ -61,9 +84,9 @@ class Cards(BrowserTest):
             expect(card.locator(".gc-" + key)).to_have_text(value)
         expect(card.locator(".gc-retry,.fetch-error,.fetch-waiting,[aria-busy=true]")).to_have_count(0)
 
-    def test_leave_article(self):
+    def test_leave_about(self):
         """切页须取消未完成的请求。即使旧响应迟到，也不能再更新已卸载的卡片。"""
-        p = self.article()
+        p = self.about()
         # 保留一个可延迟完成的响应，故意让它在收到 abort 之后才返回。
         p.evaluate("""api => {
             const fetch = window.fetch;

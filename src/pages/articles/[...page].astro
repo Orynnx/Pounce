@@ -1,5 +1,6 @@
 ---
 import type { GetStaticPaths } from "astro";
+import { listingMetadata } from "@utils/page-metadata";
 import Pagination from "../../components/control/Pagination.astro";
 import PostPage from "@components/article/PostPage.astro";
 import { PAGE_SIZE } from "../../constants/constants";
@@ -20,7 +21,8 @@ const { page, categories, topics } = Astro.props;
 const len = page.data.length;
 ---
 
-<MainGridLayout title="文章">
+<MainGridLayout {...listingMetadata("文章", page)}>
+    <h1 class="sr-only">文章{page.currentPage > 1 && ` · 第 ${page.currentPage} 页`}</h1>
     <div class="p-filter p-categories"><a href="/articles/" aria-current="page">全部</a>{categories.map((c: Category) => <a href={c.url}>{c.name}</a>)}</div>
     {len > 0 ? <PostPage page={page} topics={topics} /> : <p class="card-base p-8 text-75">暂无文章</p>}
     {page.lastPage > 1 && <Pagination class="mx-auto onload-animation" page={page} style={`animation-delay: calc(var(--content-delay) + ${(len)*50}ms)`}></Pagination>}

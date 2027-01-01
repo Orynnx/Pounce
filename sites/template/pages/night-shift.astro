@@ -2,11 +2,11 @@
 import MainGridLayout from "../layouts/MainGridLayout.astro";
 import sleep from "../assets/images/sleep.webp";
 ---
-<MainGridLayout title="夜班签到">
+<MainGridLayout title="夜班签到" description="戴着耳机的阿卷在值夜班，轻轻点一下，看看它醒了没有。">
 <style>
 section{border-radius:var(--radius-large,20px);margin:0;min-height:65svh;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at 50% 45%,#243458,#091122 74%);color:#f4f6ff;font:16px system-ui}button{background:none;border:0;cursor:pointer}img{width:min(76vw,380px);filter:drop-shadow(0 18px 20px #03071866)}small{color:#ffc570;letter-spacing:.24em}a{color:#acdafa;text-underline-offset:5px}h1{font-size:1.4rem;margin:0 0 24px}span{display:block;color:#bccae1;font-size:14px;margin-bottom:24px}
 </style>
-<section><small>靠窗那桌　/　夜班</small><button aria-label="叫醒阿卷"><img src={sleep.src} data-sleep={sleep.src} alt="戴耳机睡着的阿卷"></button>
+<section><small>靠窗那桌　/　夜班</small><button aria-label="叫醒阿卷"><img src={sleep.src} width={sleep.width} height={sleep.height} data-sleep={sleep.src} alt="戴耳机睡着的阿卷"></button>
 <h1 aria-live="polite">值班员已躺平</h1><span>轻轻点一下它。</span><a href="/">回到首页</a>
 </section>
 <script is:inline data-astro-rerun>

@@ -7,7 +7,7 @@ import { join } from "node:path";
 export function siteInputs(site) {
   const profile = join("sites", site);
   const shared = ["src", "public", "astro.config.mjs", "tailwind.config.cjs", "svelte.config.js",
-    "postcss.config.mjs", "tsconfig.json", "package.json", "pagefind.yml"];
+    "postcss.config.mjs", "tsconfig.json", "package.json"];
   const files = ["config.ts", "personality.ts", "footer-quotes.json", "error-art.json", "content", "assets"];
   if (existsSync(join(profile, "pages"))) files.push("pages");
   const inputs = [

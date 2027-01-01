@@ -1,5 +1,8 @@
 ---
 import path from "node:path";
+import { publicImageSize } from "../../plugins/image-size.mjs";
+
+import { cardImageProps, type CardImage } from "../home/card-image";
 
 interface Props {
 	id?: string;
@@ -8,12 +11,13 @@ interface Props {
 	alt?: string;
 	position?: string;
 	basePath?: string;
+	card?: CardImage;
 }
 
 import { Image } from "astro:assets";
 import { url } from "../../utils/url-utils";
 
-const { id, src, alt, position = "center", basePath = "/" } = Astro.props;
+const { id, src, alt, card, position = "center", basePath = "/" } = Astro.props;
 const className = Astro.props.class;
 
 const isLocal = !(
@@ -24,12 +28,11 @@ const isLocal = !(
 );
 const isPublic = src.startsWith("/");
 
-// TODO temporary workaround for images dynamic import
-// https://github.com/withastro/astro/issues/3373
+// 只索引图片。匹配整个 src 会让 Astro 把按需加载的 Markdown 样式也合并到公共 CSS。
 // biome-ignore lint/suspicious/noImplicitAnyLet: <check later>
 let img;
 if (isLocal) {
-	const files = import.meta.glob<ImageMetadata>("../../**", {
+	const files = import.meta.glob<ImageMetadata>("../../**/*.{jpg,jpeg,png,webp,avif,gif,svg,tif,tiff,bmp,ico,JPG,JPEG,PNG,WEBP,AVIF,GIF,SVG,TIF,TIFF,BMP,ICO}", {
 		import: "default",
 	});
 	let normalizedPath = path
@@ -44,11 +47,32 @@ if (isLocal) {
 	img = await file();
 }
 
+const options = card && (img || isPublic) ? await cardImageProps(img ?? src, card) : undefined;
 const imageClass = "w-full h-full object-cover";
 const imageStyle = `object-position: ${position}`;
+// 文章封面按原图比例撑开正文。卡片和头像已有独立的裁切区域。
+const coverSize = id === "post-cover" && isPublic ? await publicImageSize(src) : undefined;
 ---
 <div id={id} class:list={[className, 'overflow-hidden relative']}>
     <div class="transition absolute inset-0 dark:bg-black/10 bg-opacity-50 pointer-events-none"></div>
-    {isLocal && img && <Image src={img} alt={alt || ""} class={imageClass} style={imageStyle}/>}
-    {!isLocal && <img src={isPublic ? url(src) : src} alt={alt || ""} class={imageClass} style={imageStyle}/>}
+    {/* 768px 下精选区在文章列表之后，仍可滚动查看，但不抢首屏带宽。 */}
+    {options && card?.first && card.layout === "feature" && (
+        <link rel="preload" as="image" media="(min-width: 769px)" fetchpriority="high"
+            href={options.src} imagesrcset={options.srcset} imagesizes={options.sizes} />
+    )}
+    {options && card?.first && card.layout !== "feature" ? (
+        <picture style="display:contents">
+            <!-- 两套布局共用同一份 HTML。让预加载扫描器在解析 CSS 前就能跳过隐藏的首图。 -->
+            <source media={card.layout === "pocket" ? "(width > 767px)" : "(max-width: 767px)"}
+                srcset="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" />
+            <img {...options} alt={alt || ""} class={imageClass} style={imageStyle} decoding="async" loading="eager" fetchpriority="high" />
+        </picture>
+    ) : options ? (
+        <img {...options} alt={alt || ""} class={imageClass} style={imageStyle} decoding="async" loading="lazy" />
+    ) : img ? (
+        <Image src={img} alt={alt || ""} class={imageClass} style={imageStyle} />
+    ) : (
+        <img {...coverSize} src={isPublic ? url(src) : src} alt={alt || ""} class={imageClass} style={imageStyle}
+            loading={card && isPublic ? "lazy" : undefined} />
+    )}
 </div>

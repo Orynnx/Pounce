@@ -15,36 +15,21 @@ export type Translation = {
 	[K in I18nKey]: string;
 };
 
-const defaultTranslation = en;
-
-const map: { [key: string]: Translation } = {
-	es: es,
-	en: en,
-	en_us: en,
-	en_gb: en,
-	en_au: en,
-	zh_cn: zh_CN,
-	zh_tw: zh_TW,
-	ja: ja,
-	ja_jp: ja,
-	ko: ko,
-	ko_kr: ko,
-	th: th,
-	th_th: th,
-	vi: vi,
-	vi_vn: vi,
-	id: id,
-	tr: tr,
-	tr_tr: tr,
-};
-
-export function getTranslation(lang: string): Translation {
-	return map[lang.toLowerCase()] || defaultTranslation;
-}
+// Vite 在构建时写入常量。直接比较让打包器移除其他词典，不用等浏览器再请求翻译。
+const lang = import.meta.env.POUNCE_LANG;
+const messages: Translation =
+	lang === "zh_cn" ? zh_CN :
+	lang === "zh_tw" ? zh_TW :
+	lang === "ja" || lang === "ja_jp" ? ja :
+	lang === "ko" || lang === "ko_kr" ? ko :
+	lang === "th" || lang === "th_th" ? th :
+	lang === "vi" || lang === "vi_vn" ? vi :
+	lang === "tr" || lang === "tr_tr" ? tr :
+	lang === "es" ? es :
+	lang === "id" ? id : en;
 
 export function i18n(key: I18nKey): string {
-	const lang = siteConfig.lang || "en";
-	return getTranslation(lang)[key];
+	return messages[key] ?? en[key];
 }
 
 export function readingDuration(minutes: number): string {

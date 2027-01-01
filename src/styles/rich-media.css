@@ -1,3 +1,22 @@
+/* 沿用播放器的容器断点，按一行曲名预留高度。伪元素只撑开容器，原链接仍可用。
+   调整 styles/post-audio.ts 的封面、文字或内边距时，同步检查这里的尺寸。 */
+@media (scripting: enabled) {
+    .custom-md pounce-audio:not(:defined) {
+        display: flex;
+        align-items: center;
+        margin: 1.6em 0;
+        container-type: inline-size;
+    }
+    .custom-md pounce-audio:not(:defined)::before {content: ""; height: 176px}
+    .custom-md pounce-audio:not(:defined)[data-cover=""]::before {height: 112px}
+    .custom-md pounce-audio:not(:defined)[data-cover=""][data-artist=""]::before {height: 93px}
+    @container (max-width: 620px) {
+        .custom-md pounce-audio:not(:defined)::before {height: 170px}
+        .custom-md pounce-audio:not(:defined)[data-cover=""]::before {height: 105px}
+        .custom-md pounce-audio:not(:defined)[data-cover=""][data-artist=""]::before {height: 87px}
+    }
+}
+
 .custom-md blog-diagram {
     display:block; margin-block:1.6rem; min-width:0;
     --diagram-ink:var(--ink); --wire:color-mix(in srgb,var(--btn-content) 80%,var(--card-bg)); --decision:#ffedc5; --decision-line:#d39935;
@@ -10,6 +29,23 @@
 }
 .diagram-chart {overflow:auto;background:var(--chart-bg);padding:1rem;border-radius:var(--radius-medium)}
 .diagram-chart svg {display:block;margin:auto;min-width:42rem;height:auto}
+/* 等待渲染时按 SVG 的实际宽度规则预留图表和展开按钮的位置。
+   只在源码是直接子元素时生效，渲染完成后由 SVG 自身和按钮决定高度。 */
+@media (scripting: enabled) {
+    blog-diagram[data-measured]:has(> pre) {
+        position:relative; overflow:hidden; padding:1rem 1rem 0;
+    }
+    blog-diagram[data-measured]:has(> pre)::before {
+        content:""; display:block; min-width:42rem; max-width:var(--diagram-width);
+        aspect-ratio:var(--diagram-ratio);
+    }
+    blog-diagram[data-measured]:has(> pre)::after {
+        content:""; display:block; font-size:.95em; height:calc(1lh + 2.45rem);
+    }
+    .custom-md blog-diagram[data-measured] > pre {
+        position:absolute; inset:0; margin:0; max-height:100%;
+    }
+}
 .diagram-chart svg .node .label-container {fill:var(--step)!important;stroke:var(--step-line)!important;stroke-width:1.5px!important}
 .diagram-chart svg .node rect.label-container {rx:10px;ry:10px}
 .diagram-chart svg .node polygon.label-container {fill:var(--decision)!important;stroke:var(--decision-line)!important}

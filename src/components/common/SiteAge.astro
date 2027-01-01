@@ -5,7 +5,7 @@ const {start} = Astro.props;
 {Number.isFinite(Date.parse(start)) && <site-age data-start={start} class="text-75">
     <button type="button" title="查看计时起点" aria-pressed="false">
         <Icon name="material-symbols:schedule-rounded" />
-        <span>站点年龄</span><time>{start.slice(0,10)}</time>
+        <span>站点年龄</span><time><bdi>{start.slice(0,10)}</bdi></time>
     </button>
 </site-age>}
 <style>
@@ -13,7 +13,10 @@ const {start} = Astro.props;
     button {display:flex;gap:.55rem;align-items:center;font-size:.93rem;min-height:2rem}
     button:hover,button:focus-visible,svg {color:var(--btn-content)}
     svg {font-size:1.2rem}
-    time {font-variant-numeric:tabular-nums}
+    /* 日期与计时共用同一个格子，天数跨位时才需要扩宽。 */
+    time {display:grid;font-variant-numeric:tabular-nums;white-space:nowrap}
+    time::before,time bdi {grid-area:1/1}
+    time::before {content:attr(data-duration);visibility:hidden}
 </style>
 <script>
 class SiteAge extends HTMLElement {
@@ -24,6 +27,7 @@ class SiteAge extends HTMLElement {
         const button = this.querySelector("button")!;
         const caption = button.querySelector("span")!;
         const time = button.querySelector("time")!;
+        const value = time.querySelector("bdi")!;
         const pad = (v:number)=>String(Math.floor(v)).padStart(2,"0");
         let visible = false;
         let date = false;
@@ -31,8 +35,11 @@ class SiteAge extends HTMLElement {
             clearTimeout(this.timer);
             const elapsed = Math.max(0,Math.floor((Date.now()-start)/1000));
             caption.firstChild!.nodeValue = date ? "计时起点" : "站点年龄";
-            time.firstChild!.nodeValue = date ? this.dataset.start!.slice(0,10) :
-                Math.floor(elapsed/86400)+" 天  "+pad(elapsed/3600%24)+":"+pad(elapsed/60%60)+":"+pad(elapsed%60);
+            const days = Math.floor(elapsed/86400);
+            const sample = days + " 天 00:00:00";
+            if (time.dataset.duration !== sample) time.dataset.duration = sample;
+            value.textContent = date ? this.dataset.start!.slice(0,10) :
+                days+" 天  "+pad(elapsed/3600%24)+":"+pad(elapsed/60%60)+":"+pad(elapsed%60);
             if (visible && !date) this.timer = window.setTimeout(refresh,1000-Date.now()%1000);
         };
         button.onclick=()=>{

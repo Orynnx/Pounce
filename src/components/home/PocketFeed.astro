@@ -19,7 +19,7 @@ function formatTitle(title: string) {
 }
 ---
 
-<pocket-feed data-pagefind-ignore>
+<pocket-feed>
     <div class="p-filter">
         {["全部", ...new Set(posts.map(post => post.data.category).filter(Boolean))].map((name, i) =>
             <button aria-pressed={i === 0}>{name}</button>
@@ -32,7 +32,8 @@ function formatTitle(title: string) {
             const textCover = generated && homeAutoCover === "balanced" && data.autoCover == null && index % 4 === 1;
             return (
                 <a href={getPostUrlBySlug(slug)} data-type={data.category} style={`--aspect:${aspects[index % aspects.length]}`}>
-                    {data.image && <ImageWrapper src={data.image} basePath={"content/posts/" + getDir(id)} class="p-photo" />}
+                    {data.image && <ImageWrapper src={data.image} basePath={"content/posts/" + getDir(id)} class="p-photo"
+                        card={{ layout: "pocket", aspect: aspects[index % aspects.length], first: index < 2 }} />}
                     {textCover && <div class="p-type">{formatTitle(data.title)}</div>}
                     {generated && !textCover && <PrintCover slug={slug} title={data.title} category={data.category} />}
                     {!textCover && <strong>{data.title}</strong>}

@@ -1,5 +1,5 @@
 // 顶栏常驻。面板关闭时立即移出焦点顺序，CSS 继续播放原来的过渡。
-export const panelSelector = "#display-setting,#search-panel,#light-dark-panel,#nav-menu-panel";
+export const panelSelector = "#display-setting,#search-panel,#light-dark-panel";
 const openTriggers = () => document.querySelectorAll<HTMLElement>(
     "#navbar [aria-controls][aria-expanded=true]",
 );
@@ -32,7 +32,7 @@ export function bindPanelDismissal(): void {
             const id = button.getAttribute("aria-controls")!;
             if (id === "light-dark-panel" || path.includes(button)) continue;
             if (id === "search-panel" && path.includes(document.getElementById("search-bar")!)) continue;
-            if (id !== "nav-menu-panel" && path.includes(document.getElementById(id)!)) continue;
+            if (path.includes(document.getElementById(id)!)) continue;
             setPanelOpen(id, false);
         }
     });
@@ -45,7 +45,7 @@ export function bindPanelDismissal(): void {
         }
         for (const button of openTriggers()) {
             const id = button.getAttribute("aria-controls")!;
-            if (id !== "display-setting" && id !== "nav-menu-panel") continue;
+            if (id !== "display-setting") continue;
             setPanelOpen(id, false);
             button.focus();
         }

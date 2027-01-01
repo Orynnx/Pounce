@@ -1,16 +1,19 @@
 ---
 import quotes from "../../footer-quotes.json";
 ---
-{quotes.length > 0 && <footer-quote data-quotes={JSON.stringify(quotes)} class="text-75">
-    <button type="button" title="换一句" aria-label="换一句页脚语录">
+{quotes.length > 0 && <footer-quote class="text-75">
+    <button type="button" title="换一句" aria-label={quotes[0] + " 换一句"}>
         <span>{quotes[0]}</span>
+        {/* 让浏览器按当前字体和宽度计算每句行数，换句时下面的站龄不移动。 */}
+        {quotes.map(line => <i aria-hidden="true" data-quote={line}></i>)}
     </button>
 </footer-quote>}
 <style>
     footer-quote {display:grid;place-items:center;text-align:center;max-width:48rem;margin:0 auto;font-size:.97rem;line-height:1.8;}
     button {display:grid;align-items:center;min-height:2rem;overflow-wrap:anywhere;text-wrap:balance;transition:color .2s}
-    button::before,button span {grid-area:1/1}
-    button::before {content:attr(data-line);visibility:hidden;pointer-events:none}
+    button i,button span {grid-area:1/1}
+    button i {visibility:hidden;pointer-events:none;font-style:normal}
+    button i::before {content:attr(data-quote)}
     button:hover,button:focus-visible {color:var(--btn-content)}
     footer-quote[data-typing] span::after {content:"";display:inline-block;height:1em;width:2px;margin-left:3px;vertical-align:-.12em;background:var(--btn-content)}
 </style>
@@ -19,7 +22,7 @@ class FooterQuote extends HTMLElement {
     observer?: IntersectionObserver;
     timer = 0;
     connectedCallback() {
-        const lines: string[] = JSON.parse(this.dataset.quotes!);
+        const lines = Array.from(this.querySelectorAll<HTMLElement>("[data-quote]"), item => item.dataset.quote!);
         const button = this.querySelector("button")!;
         const label = this.querySelector("span")!;
         const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -27,7 +30,6 @@ class FooterQuote extends HTMLElement {
         let count = 0;
         let visible = false;
         let line = Array.from(lines[index]);
-        button.dataset.line = lines[index];
         const schedule = () => {
             clearTimeout(this.timer);
             if (!visible || reduced.matches) return;
@@ -38,6 +40,8 @@ class FooterQuote extends HTMLElement {
             }
         };
         const type = () => {
+            // 第一次进入视口前显示首句。开始打字时一次读出整句，避免每个字都更新按钮名。
+            if (!count) button.setAttribute("aria-label", lines[index] + " 换一句");
             count = reduced.matches ? line.length : Math.min(count+1,line.length);
             label.firstChild!.nodeValue = line.slice(0,count).join("");
             this.toggleAttribute("data-typing",count<line.length);
@@ -46,7 +50,6 @@ class FooterQuote extends HTMLElement {
         const next = () => {
             index = (index+1)%lines.length;
             line = Array.from(lines[index]);
-            button.dataset.line = lines[index];
             count = 0;
             type();
         };

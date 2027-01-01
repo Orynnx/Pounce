@@ -47,7 +47,7 @@ function excerptParts(text: string) {
                 >
                     <a class="book" href={getPostUrlBySlug(slug)}>
                         <TurnTile />
-                        {data.image && <ImageWrapper src={data.image} basePath={coverPath(id)} class="thumb" />}
+                        {data.image && <ImageWrapper src={data.image} basePath={coverPath(id)} class="thumb" card={{ layout, first: layout === "lead" }} />}
                         {!data.image && illustrated && <PrintCover slug={slug} title={data.title} category={data.category} />}
                         <div class="copy">
                             <div class="meta">
@@ -72,12 +72,14 @@ function excerptParts(text: string) {
         {highlights.map(({id, slug, data, body}, index) => (
             <a href={getPostUrlBySlug(slug)} data-topics={JSON.stringify(data.tags)} class="slide book" data-cover={data.image || autoCover(highlights[index], false) ? "yes" : "no"} hidden={index !== 0}>
                 {highlights.length === 1 && <TurnTile />}
-                {data.image && <ImageWrapper src={data.image} basePath={coverPath(id)} class="photo" />}
+                <div class="slide-content">
+                {data.image && <ImageWrapper src={data.image} basePath={coverPath(id)} class="photo" card={{ layout: "feature", first: index === 0 }} />}
                 {autoCover(highlights[index], false) && <PrintCover placement="photo" slug={slug} title={data.title} category={data.category} />}
                 <div class="caption">
                     <span>{data.sample ? "精选示例" : "精选文章"}</span>
                     <h2>{data.title}</h2>
                     {!data.image && !autoCover(highlights[index], false) && <p>{data.description || body?.slice(0, 110)}</p>}
+                </div>
                 </div>
             </a>
         ))}
@@ -92,12 +94,12 @@ function excerptParts(text: string) {
             <h2><Icon name="material-symbols:tag-rounded" /> 按主题浏览</h2>
             <topic-index>
                 <nav class="cloud" aria-label="文章主题">
-                    {tagIndex.slice(0, 12).map(tag => <a href={getTagUrl(tag.name)} data-topic={tag.name} aria-label={tag.name + "，" + tag.count + "篇"}><span>{tag.name}</span><sup>{tag.count}</sup></a>)}
+                    {tagIndex.slice(0, 12).map(tag => <a href={getTagUrl(tag.name)} data-topic={tag.name}><span>{tag.name}</span><sup>{tag.count}<span class="sr-only">篇</span></sup></a>)}
                 </nav>
                 {tagIndex.length > 12 && <details class="extra-tags">
                     <summary>更多主题（{tagIndex.length - 12}）</summary>
                     <div class="cloud">
-                        {tagIndex.slice(12).map(tag => <a href={getTagUrl(tag.name)} data-topic={tag.name} aria-label={tag.name + "，" + tag.count + "篇"}><span>{tag.name}</span><sup>{tag.count}</sup></a>)}
+                        {tagIndex.slice(12).map(tag => <a href={getTagUrl(tag.name)} data-topic={tag.name}><span>{tag.name}</span><sup>{tag.count}<span class="sr-only">篇</span></sup></a>)}
                     </div>
                 </details>}
             </topic-index>
@@ -213,6 +215,7 @@ function excerptParts(text: string) {
     .cards article:focus-within, .feature:focus-within { outline:2px solid var(--ink); outline-offset:2px; }
     .reading, aside, article, .network { min-width:0; }
     .feature { position:relative; background:var(--mist); }
+    .slide-content { display:contents; }
     .slide :global(.photo) { aspect-ratio:1.55; }
     .caption { padding:1rem 1.15rem 1.3rem; font-weight:700; }
     .caption span { font-size:.86rem; line-height:2rem; }
@@ -288,6 +291,8 @@ function excerptParts(text: string) {
         .desktop-only { display:inline; }
         .columns:not(.empty) {
             --gutter:1.25rem;
+            --filter-height:3.9rem;
+            --lead-height:11.5rem;
             grid-template-columns:repeat(2,minmax(0,1.25fr)) minmax(245px,1fr);
             grid-template-rows:auto auto repeat(var(--rows),min-content) 1fr;
             column-gap:var(--gutter); row-gap:0; margin-top:1.5rem;
@@ -297,10 +302,19 @@ function excerptParts(text: string) {
         .side-stack .side:first-child { margin-top:0; }
         .filters { grid-area:1/1/2/3; }
         .continue { grid-column:1/3; }
-        .filters { height:3.9rem; gap:1.45rem; }
+        .filters { height:var(--filter-height,3.9rem); gap:1.45rem; }
         .feature { background:var(--deep); color:white; }
         .columns:not(.empty) .feature { grid-area:1/3/3/4; display:grid; grid-template-rows:1fr auto; }
-        .columns:not(.empty) .slide:not([hidden]) { display:grid; grid-area:1/1/3/2; grid-template-rows:subgrid; }
+        /* 叠放标题以撑开整组。隐藏的封面仍然不参与布局，避免提前下载懒加载图片。 */
+        .columns:not(.empty) .slide { display:grid; grid-area:1/1/3/2; grid-template-rows:subgrid; }
+        .columns:not(.empty) .slide[hidden] { visibility:hidden; pointer-events:none; }
+        .columns:not(.empty) .slide[hidden] :global(.photo) { display:none; }
+        /* 每篇沿用自己的图文分配，短标题多出的留白放在底部，不能拿来拉伸图片。 */
+        .columns:not(.empty) .feature:has(.controls) .slide-content {
+            display:grid; grid-area:1/1/3/2; align-self:start;
+            min-height:calc(var(--filter-height) + var(--lead-height));
+            grid-template-rows:minmax(8rem,1fr) auto;
+        }
         .columns:not(.empty) .slide :global(.photo) { grid-area:1/1; min-height:8rem; aspect-ratio:auto; }
         .columns:not(.empty) .slide :global(.photo img) { position:absolute; inset:0; }
         .columns:not(.empty) .caption { grid-area:2/1; }
@@ -310,7 +324,7 @@ function excerptParts(text: string) {
         .controls button:hover { background:var(--mist); color:var(--ink); }
         .cards article { background:var(--paper); color:var(--ink); }
         .cards article:first-child { grid-area:2/1/3/3; min-height:14rem; background:var(--mist); }
-        .cards article:first-child:not(.plain) { min-height:11.5rem; display:grid; grid-template-columns:subgrid; }
+        .cards article:first-child:not(.plain) { min-height:var(--lead-height,11.5rem); display:grid; grid-template-columns:subgrid; }
         .cards article:first-child:not(.plain)>a { display:grid; grid-column:1/-1; grid-template-columns:subgrid; }
         .cards article:nth-child(even):not(.plain) { display:flex; }
         .cards article:first-child :global(.thumb) { grid-area:1/1; aspect-ratio:auto; }

@@ -62,7 +62,10 @@ class BlogDiagram extends HTMLElement {
             toggle.onclick = () => show(panel.inert);
             this.prepend(chart, toggle, panel);
             inner.append(source);
-        } catch (error) { console.warn("Diagram source retained",error); }
+        } catch (error) {
+            this.removeAttribute("data-measured");
+            console.warn("Diagram source retained",error);
+        }
     }
 }
 if (!customElements.get("blog-diagram")) customElements.define("blog-diagram",BlogDiagram);

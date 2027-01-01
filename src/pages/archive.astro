@@ -19,6 +19,8 @@ const sortedPosts = await Promise.all(posts.map(async ({slug, id, data}) => {
     return {slug, title, tags, category, published, description, cover};
 }));
 ---
-<MainGridLayout title={i18n(I18nKey.archive)}>
-    <ArchivePanel {sortedPosts} client:only="svelte" />
+<MainGridLayout title={i18n(I18nKey.archive)} description={`按时间浏览全部 ${posts.length} 篇文章，可在年鉴和索引之间切换。`}>
+    <ArchivePanel {sortedPosts} client:only="svelte">
+        <h1 slot="fallback" class="sr-only">{i18n(I18nKey.archive)}</h1>
+    </ArchivePanel>
 </MainGridLayout>

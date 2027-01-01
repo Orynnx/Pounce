@@ -482,6 +482,8 @@ pocket-feed,
     padding-inline: 0;
   }
   .p-filter :is(button, a) {
+    /* 分类栏可以横向滚动。不要把长标签挤进短标签的点击区域。 */
+    flex: 0 0 auto;
     padding-inline: 10px;
     min-width: 48px;
     min-height: 44px;
@@ -500,13 +502,10 @@ pocket-feed,
     padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
     background: var(--card-bg);
   }
+  .p-read button[hidden] { display: none; }
   .p-read button,
   .p-read a {
     font-size: 14px;
-  }
-  #p-drawer [aria-current="location"] {
-    color: var(--btn-content);
-    font-weight: 750;
   }
   .p-stream:not([style]) {
     display: grid;
@@ -604,13 +603,18 @@ pocket-feed,
   #p-drawer:not([data-mode="toc"]) .sheet-progress {
     display: none;
   }
+  #p-drawer[data-mode="toc"] .sheet-handle {
+    font-size: 18px;
+    letter-spacing: 0;
+    padding: 16px 0 8px 10px;
+  }
   #p-drawer[data-mode="toc"] .sheet-handle::after {
     content: "";
     position: absolute;
     left: 10px;
     right: 10px;
     bottom: 0;
-    height: 3px;
+    height: 2px;
     border-radius: 3px;
     background: linear-gradient(
       to right,
@@ -623,58 +627,58 @@ pocket-feed,
     overscroll-behavior: contain;
     padding: 12px 3px 0;
   }
-  #p-drawer [data-pane="toc"] a {
-    min-height: 48px;
-    padding: 10px 12px;
-    line-height: 1.48;
-    justify-content: flex-start;
-    gap: 12px;
-    border: 0;
-    border-radius: 13px;
-    overflow-wrap: anywhere;
-    font-weight: 650;
-    font-size: 16px;
+  #p-drawer [data-pane="toc"] {
+    padding: 8px 0 0;
   }
-  [data-pane="toc"] a span {
-    width: 24px;
-    flex: none;
+  #p-drawer [data-pane="toc"] a {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+    padding: 12px 10px;
+    border: 0;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 475;
+    line-height: 24px;
+    overflow-wrap: anywhere;
+    color: inherit;
+  }
+  [data-pane="toc"] a span:last-child {
+    text-wrap: balance;
+  }
+  [data-pane="toc"] a span:first-child {
     text-align: center;
     font-size: 13px;
-    font-weight: 650;
-    color: var(--btn-content);
+    font-weight: 550;
+    color: var(--secondary-text);
     font-variant-numeric: tabular-nums;
   }
   #p-drawer [data-pane="toc"] a.minor {
-    padding-left: 32px;
-    min-height: 44px;
-    font-size: 14px;
-    font-weight: 500;
-    color: color-mix(in srgb, currentColor 75%, transparent);
+    padding: 10px 10px 10px 36px;
+    color: var(--secondary-text);
+    font-size: 15px;
   }
-  [data-pane="toc"] .minor span::before {
+  [data-pane="toc"] .minor span:first-child::before {
     content: "";
     display: block;
-    width: 9px;
-    height: 9px;
-    border: solid currentColor;
-    border-width: 0 0 1.5px 1.5px;
-    margin: auto;
-    border-radius: 0 0 0 4px;
-    opacity: 0.65;
+    margin: 10px auto;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  #p-drawer [data-pane="toc"] a.notes {
+    color: var(--secondary-text);
+    font-size: 14px;
   }
   #p-drawer [data-pane="toc"] a[aria-current] {
     background: var(--selected-surface);
     color: var(--btn-content);
-    font-weight: 750;
+    font-weight: 650;
   }
-  #p-drawer [aria-current]::after {
-    content: "";
-    margin-left: auto;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    flex: none;
-    background: currentColor;
+  [data-pane="toc"] a[aria-current] span:first-child {
+    color: inherit;
   }
   .home header.cover sky-portrait.welcome {
     touch-action: pan-y pinch-zoom;

@@ -1,4 +1,5 @@
 ---
+import MarkdownStyles from "@components/misc/MarkdownStyles.astro";
 import ReaderTools from "../../components/control/ReaderTools.astro";
 import path from "node:path";
 import CopyFeedback from "@components/misc/CopyFeedback.astro";
@@ -7,6 +8,7 @@ import Markdown from "@components/misc/Markdown.astro";
 import { readingDuration } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { getSortedPosts } from "@utils/content-utils";
+import { getShareImage } from "@utils/page-metadata";
 import { getCategoryUrl, getDir, getPostUrlBySlug } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
 import { licenseConfig } from "src/config";
@@ -37,11 +39,13 @@ const related = candidates
     .slice(0, 3);
 const { Content, headings, remarkPluginFrontmatter } = await entry.render();
 
+const shareImage = await getShareImage(entry);
+const description = entry.data.description || remarkPluginFrontmatter.excerpt || entry.data.title;
 const jsonLd = {
 	"@context": "https://schema.org",
 	"@type": "BlogPosting",
 	headline: entry.data.title,
-	description: entry.data.description || entry.data.title,
+	description,
 	keywords: entry.data.tags,
 	author: {
 		"@type": "Person",
@@ -52,10 +56,10 @@ const jsonLd = {
 	inLanguage: entry.data.lang
 		? entry.data.lang.replace("_", "-")
 		: siteConfig.lang.replace("_", "-"),
-	// TODO include cover image here
+	image: shareImage,
 };
 ---
-<MainGridLayout banner={entry.data.image} title={entry.data.title} description={entry.data.description} lang={entry.data.lang} setOGTypeArticle={true} headings={headings}>
+<MainGridLayout shareImage={shareImage} title={entry.data.title} {description} lang={entry.data.lang} setOGTypeArticle={true} headings={headings}>
     <ReaderTools slot="tools" standalone={!siteConfig.toc.enable || !headings.length} />
     <Fragment slot="next-reads">
         {nextReads.length > 0 && <div class="reads-reveal"><div class="reads-clip"><nav class="next-reads text-90" aria-label="接着读">
@@ -66,12 +70,25 @@ const jsonLd = {
             </a>)}
         </nav></div></div>}
     </Fragment>
-    <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)}></script>
+    <MarkdownStyles slot="head" assets={remarkPluginFrontmatter.markdownAssets} />
+    <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")}></script>
     <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative mb-4">
         <div id="post-container" class:list={["card-base z-10 px-5 md:px-12 pt-7 md:pt-10 pb-5 relative w-full ",
             {}
         ]}>
-            <h1 data-pagefind-body data-pagefind-weight="10" data-pagefind-meta="title"
+            <script is:inline>
+                // 冷开文章先按已保存的设置排版。Swup 换页和后续调整仍由 ReaderTools 接管。
+                // 这里放在正文之前，禁用脚本的访客仍使用原来的样式表。
+                {
+                    const post = document.currentScript.parentElement;
+                    let prefs;
+                    try { prefs = JSON.parse(localStorage.getItem("reading:v2")); } catch {}
+                    post.dataset.measure = String(prefs?.width ?? 1);
+                    post.style.setProperty("--leading", String([1.6, 1.9, 2.2][prefs?.leading] ?? 1.9));
+                    if (prefs?.size) post.style.setProperty("--reader-size", prefs.size + "px");
+                }
+            </script>
+            <h1
                 class="text-3xl md:text-[2.25rem]/[2.85rem] font-bold mb-3 text-90 break-words">
                 {entry.data.title}
             </h1>

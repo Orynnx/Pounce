@@ -42,6 +42,8 @@ class GithubCard extends HTMLElement {
 		this.request = request;
 		const timeout = setTimeout(() => request.abort(), 10000);
 		const description = field(card, ".gc-description");
+		// 关于页由作者介绍项目。失败时也保留简介，让重试按钮占用原来的统计行。
+		const summary = card.closest(".about-me") ? description.dataset.summary : undefined;
 		const info = field(card, ".gc-infobar");
 		card.classList.remove("fetch-error");
 		card.classList.add("fetch-waiting");
@@ -70,7 +72,7 @@ class GithubCard extends HTMLElement {
 				notation: "compact",
 				maximumFractionDigits: 1,
 			});
-			description.textContent =
+			description.textContent = summary ||
 				data.description?.replace(/:[a-zA-Z0-9_]+:/g, "") ||
 				"Description not set";
 			field(card, ".gc-language").textContent = data.language ?? "";
@@ -86,12 +88,12 @@ class GithubCard extends HTMLElement {
 		} catch {
 			if (this.request !== request) return;
 			info.hidden = true;
-			description.textContent = "仓库信息暂时无法加载，可前往 GitHub 查看。";
+			description.textContent = summary || "仓库信息暂时无法加载，可前往 GitHub 查看。";
 			card.classList.add("fetch-error");
 			const retry = document.createElement("button");
 			retry.className = "gc-retry";
 			retry.type = "button";
-			retry.textContent = "重试";
+			retry.textContent = summary ? "统计加载失败，重试" : "重试";
 			retry.onclick = () => this.refresh();
 			this.append(retry);
 		} finally {
@@ -107,3 +109,5 @@ class GithubCard extends HTMLElement {
 
 if (!customElements.get("pounce-github"))
 	customElements.define("pounce-github", GithubCard);
+
+export {};

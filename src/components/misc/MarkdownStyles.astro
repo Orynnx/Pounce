@@ -1,0 +1,16 @@
+---
+import math from "katex/dist/katex.css?url";
+import notice from "../../styles/admonition.styl?url";
+import spoiler from "../../styles/spoiler.css?url";
+import github from "../../styles/github-card.styl?url";
+
+interface Props {
+    assets?: { math?: boolean; notice?: boolean; spoiler?: boolean; github?: boolean };
+}
+const { assets = {} } = Astro.props;
+// 直接写入 head，让首次访问和 Swup 切页共用同一份样式清单。
+---
+{assets.math && <link rel="stylesheet" href={math} />}
+{assets.notice && <link rel="stylesheet" href={notice} />}
+{assets.spoiler && <link rel="stylesheet" href={spoiler} />}
+{assets.github && <link rel="stylesheet" href={github} />}

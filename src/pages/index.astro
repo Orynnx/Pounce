@@ -4,15 +4,34 @@ import HomeFeed from "@components/home/HomeFeed.astro";
 import HomeTicker from "@components/home/HomeTicker.astro";
 import PocketFeed from "@components/home/PocketFeed.astro";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { siteConfig } from "@/config";
+import { getImage } from "astro:assets";
+import { homeCover, profileConfig, siteConfig } from "@/config";
+import { sampleTitles } from "@utils/page-metadata";
 import { getSortedPosts } from "@utils/content-utils";
 import { getPostUrlBySlug } from "@utils/url-utils";
 import "../styles/home-motion.css";
 
 const posts = await getSortedPosts();
+const covers = siteConfig.banner.enable && homeCover.day.src !== homeCover.night.src && {
+    day: (await getImage({ src: homeCover.day })).src,
+    night: (await getImage({ src: homeCover.night })).src,
+};
+const description = [profileConfig.intro, posts.length ? `最近更新了${sampleTitles(posts)}。` : siteConfig.subtitle]
+    .filter(Boolean).join(" ");
 ---
 
-<MainGridLayout home>
+<MainGridLayout home {description}>
+    {covers && <script slot="head" is:inline define:vars={covers}>
+        // 先读 Layout 恢复的站内主题，手动选择可能与系统相反。另一张仍正常加载，供镜片和昼夜切换使用。
+        if (document.readyState === "loading") {
+            const link = document.createElement("link");
+            link.rel = "preload";
+            link.as = "image";
+            link.href = document.documentElement.classList.contains("dark") ? night : day;
+            link.fetchPriority = "high";
+            document.head.append(link);
+        }
+    </script>}
     <div class="home">
         <h1 class="sr-only">{siteConfig.title}</h1>
         <HomeCover />
